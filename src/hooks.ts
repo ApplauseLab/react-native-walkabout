@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { CoreContext } from './context';
 import type { Measurable, Scrollable } from './targets/targets';
+import type { Phase } from './engine/engine';
 import type { Step } from './types';
 
 /**
@@ -82,14 +83,13 @@ export type WalkaboutControls = {
 
 /** Starts and controls tours, and reports the current step. */
 export function useWalkabout(): WalkaboutControls {
-  const core = useContext(CoreContext);
-  if (!core)
-    throw new Error(
-      '[walkabout] useWalkabout must be used inside WalkaboutProvider'
-    );
-  const engine = core.engine;
-  const phase = useSyncExternalStore(engine.subscribe, engine.getSnapshot);
+  const engine = useContext(CoreContext)?.engine;
+  const phase = useSyncExternalStore(
+    engine?.subscribe ?? subscribeNothing,
+    engine?.getSnapshot ?? idle
+  );
   return useMemo(() => {
+    if (!engine) return INACTIVE;
     const active = phase.status === 'idle' ? null : phase;
     return {
       start: engine.start,
@@ -103,3 +103,30 @@ export function useWalkabout(): WalkaboutControls {
     };
   }, [engine, phase]);
 }
+
+const IDLE: Phase = { status: 'idle' };
+const idle = () => IDLE;
+const subscribeNothing = () => () => {};
+const ignore = () => {};
+
+/**
+ * Outside a provider (a screen rendered on its own in a test, say) controls
+ * do nothing, so a screen with a "Replay tour" button still renders.
+ */
+const INACTIVE: WalkaboutControls = {
+  start: async (id) => {
+    if (__DEV__) {
+      console.warn(
+        `[walkabout] start("${id}") was called outside WalkaboutProvider and did nothing.`
+      );
+    }
+    return false;
+  },
+  next: ignore,
+  back: ignore,
+  skip: ignore,
+  stop: ignore,
+  tour: null,
+  step: null,
+  index: -1,
+};
