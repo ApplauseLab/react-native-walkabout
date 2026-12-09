@@ -237,6 +237,20 @@ describe('WalkaboutProvider', () => {
     });
   });
 
+  it('draws a ring around the highlight only when the theme asks for one', async () => {
+    setup({ theme: { ring: '#FFFFFF' } });
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    expect(screen.getByTestId('walkabout-ring')).toBeTruthy();
+  });
+
+  it('draws no ring by default', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    expect(screen.queryByTestId('walkabout-ring')).toBeNull();
+  });
+
   it('renders a custom tooltip', async () => {
     setup({
       tooltip: ({ step, next }) => (

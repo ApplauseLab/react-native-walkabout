@@ -102,6 +102,7 @@ type WalkaboutTheme = {
   radius: number;
   spotlightRadius: number;
   spotlightPadding: number;
+  ring?: string;
   fonts?: { title?: string; body?: string; button?: string };
 };
 

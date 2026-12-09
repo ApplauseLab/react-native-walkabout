@@ -13,6 +13,7 @@ import { Tooltip } from './Tooltip';
 import type { Phase } from '../engine/engine';
 import {
   backdropPath,
+  holePath,
   bounds,
   hole,
   place,
@@ -28,6 +29,7 @@ const MOTION = { duration: 280, easing: Easing.out(Easing.cubic) };
 const FADE = { duration: 180 };
 const MAX_WIDTH = 360;
 const CARET = 14;
+const RING_WIDTH = 2;
 
 export type Active = Exclude<Phase, { status: 'idle' }>;
 
@@ -59,6 +61,7 @@ export function Overlay({ phase, size, core, look }: Props) {
         cut={shown ? (cut ?? empty) : undefined}
         size={size}
         color={look.theme.backdrop}
+        ring={look.theme.ring}
       />
       {open ? (
         <Bands cut={cut} size={size} />
@@ -104,10 +107,12 @@ function Spotlight({
   cut,
   size,
   color,
+  ring,
 }: {
   cut: Hole | undefined;
   size: Size;
   color: string;
+  ring: string | undefined;
 }) {
   const start = cut ?? closed(size);
   const x = useSharedValue(start.x);
@@ -136,12 +141,30 @@ function Spotlight({
       radius: radius.value,
     }),
   }));
+  const outline = useAnimatedProps(() => ({
+    d: holePath({
+      x: x.value,
+      y: y.value,
+      width: width.value,
+      height: height.value,
+      radius: radius.value,
+    }),
+  }));
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, fade]} pointerEvents="none">
       <Svg width={size.width} height={size.height}>
         <AnimatedPath animatedProps={path} fill={color} fillRule="evenodd" />
+        {ring ? (
+          <AnimatedPath
+            testID="walkabout-ring"
+            animatedProps={outline}
+            fill="none"
+            stroke={ring}
+            strokeWidth={RING_WIDTH}
+          />
+        ) : null}
       </Svg>
     </Animated.View>
   );

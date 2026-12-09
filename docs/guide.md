@@ -208,6 +208,10 @@ analytics call can handle them all:
 />
 ```
 
+On a dark app, a target can be as dark as the backdrop around it. Set
+`ring` to draw a thin outline around the highlight:
+`theme={{ ring: 'rgba(255, 255, 255, 0.7)' }}`.
+
 Fonts are used as given. On Android each weight is its own family name (the
 font file's name), so pass the bold face for the title and buttons rather
 than relying on `fontWeight`.

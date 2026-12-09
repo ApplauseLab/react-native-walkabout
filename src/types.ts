@@ -105,6 +105,11 @@ export type WalkaboutTheme = {
   /** Space between a target and the edge of its highlight. */
   spotlightPadding: number;
   /**
+   * Colour of a thin outline around the highlight. Off by default; useful
+   * when the target is as dark as the backdrop.
+   */
+  ring?: string;
+  /**
    * Font families of the built-in tooltip. Without one, the system font is
    * used with a semibold weight for the title and buttons. With one, it is
    * used as given, so name the bold face itself where the platform needs it
