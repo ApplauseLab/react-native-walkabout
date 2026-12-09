@@ -10,6 +10,7 @@ export {
   useWalkabout,
   useWalkaboutTarget,
   type WalkaboutControls,
+  type WalkaboutTargetRef,
 } from './hooks';
 export type { Measurable, Scrollable } from './targets/targets';
 export type {
