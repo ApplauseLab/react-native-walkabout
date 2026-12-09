@@ -22,10 +22,27 @@ import {
 } from '../geometry/geometry';
 import type { Rect, Step } from '../types';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+/**
+ * Built on first use rather than at import, so an app's tests can import
+ * screens with tour targets under any Reanimated mock: nothing here runs until
+ * a tour is actually drawn.
+ */
+const lazy: {
+  path?: ReturnType<typeof Animated.createAnimatedComponent<typeof Path>>;
+  motion?: { duration: number; easing: ReturnType<typeof Easing.out> };
+} = {};
+
+function animatedPath() {
+  lazy.path ??= Animated.createAnimatedComponent(Path);
+  return lazy.path;
+}
+
 // Reanimated follows the system reduce-motion setting by default, so these
 // become instant when it is on.
-const MOTION = { duration: 280, easing: Easing.out(Easing.cubic) };
+function motion() {
+  lazy.motion ??= { duration: 280, easing: Easing.out(Easing.cubic) };
+  return lazy.motion;
+}
 const FADE = { duration: 180 };
 const MAX_WIDTH = 360;
 const CARET = 14;
@@ -114,6 +131,7 @@ function Spotlight({
   color: string;
   ring: string | undefined;
 }) {
+  const AnimatedPath = animatedPath();
   const start = cut ?? closed(size);
   const x = useSharedValue(start.x);
   const y = useSharedValue(start.y);
@@ -124,11 +142,12 @@ function Spotlight({
 
   useEffect(() => {
     if (!cut) return;
-    x.value = withTiming(cut.x, MOTION);
-    y.value = withTiming(cut.y, MOTION);
-    width.value = withTiming(cut.width, MOTION);
-    height.value = withTiming(cut.height, MOTION);
-    radius.value = withTiming(cut.radius, MOTION);
+    const timing = motion();
+    x.value = withTiming(cut.x, timing);
+    y.value = withTiming(cut.y, timing);
+    width.value = withTiming(cut.width, timing);
+    height.value = withTiming(cut.height, timing);
+    radius.value = withTiming(cut.radius, timing);
     opacity.value = withTiming(1, FADE);
   }, [cut, x, y, width, height, radius, opacity]);
 
