@@ -1,0 +1,5 @@
+{
+  "main": "../lib/module/navigation/react-navigation.js",
+  "types": "../lib/typescript/src/navigation/react-navigation.d.ts",
+  "react-native": "../src/navigation/react-navigation.ts"
+}
