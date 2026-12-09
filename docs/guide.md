@@ -58,7 +58,9 @@ Ids are global. If two mounted views use the same id (a tab screen that stays
 mounted, for example), the newest one wins and a development warning is shown.
 Give shared components an id per screen.
 
-Outside a provider the hook does nothing, so screens render in their own tests.
+Outside a provider both hooks are inactive: targets are not registered and
+`useWalkabout()` returns controls that do nothing (`start` warns in
+development). Screens therefore render in their own tests.
 
 ## Steps on other screens
 

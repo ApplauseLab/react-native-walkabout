@@ -224,14 +224,29 @@ describe('hooks outside a provider', () => {
     warn.mockRestore();
   });
 
-  it('throws a clear error for controls', () => {
-    function Broken() {
-      useWalkabout();
-      return null;
+  it('gives inactive controls that warn when a tour is started', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const result: { started?: boolean } = {};
+    function Replay() {
+      const controls = useWalkabout();
+      return (
+        <Pressable
+          testID="replay"
+          onPress={async () => {
+            result.started = await controls.start('welcome');
+          }}
+        >
+          <Text>{controls.tour ?? 'no tour'}</Text>
+        </Pressable>
+      );
     }
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => render(<Broken />)).toThrow(
-      'useWalkabout must be used inside WalkaboutProvider'
+    render(<Replay />);
+    expect(screen.getByText('no tour')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('replay'));
+    await waitFor(() => expect(result.started).toBe(false));
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('outside WalkaboutProvider')
     );
+    warn.mockRestore();
   });
 });
