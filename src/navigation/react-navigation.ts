@@ -23,33 +23,73 @@ export type NavigationContainerRefLike = {
   addListener(type: 'state', listener: () => void): () => void;
 };
 
+/** A container ref, or a ref object holding one (`createRef`, `useRef`). */
+export type NavigationRef =
+  | NavigationContainerRefLike
+  | { readonly current: NavigationContainerRefLike | null };
+
 /**
  * Connects a tour to React Navigation 6 or 7. Name the screen a step is on;
  * nested screens are found in mounted navigators, so `'Settings'` works
  * whether it sits in a tab, a stack or both.
+ *
+ * With a ref object, the container is read on every call, so a container
+ * that mounts late or remounts (for example on a `key` change) keeps working.
  */
-export function reactNavigation(
-  ref: NavigationContainerRefLike
-): WalkaboutNavigation {
+export function reactNavigation(ref: NavigationRef): WalkaboutNavigation {
+  const listeners = new Set<() => void>();
+  const attached: {
+    container: NavigationContainerRefLike | null;
+    off: (() => void) | null;
+  } = { container: null, off: null };
+
+  const notify = () => listeners.forEach((listener) => listener());
+
+  /** The ready container, after moving the state listener onto it if it changed. */
+  const ready = (): NavigationContainerRefLike | null => {
+    const container = 'isReady' in ref ? ref : ref.current;
+    const unwired = attached.off === null && listeners.size > 0;
+    if (container !== attached.container || unwired) {
+      attached.off?.();
+      attached.container = container;
+      attached.off =
+        container && listeners.size > 0
+          ? container.addListener('state', notify)
+          : null;
+    }
+    return container?.isReady() ? container : null;
+  };
+
   return {
     navigate(screen) {
-      if (!ref.isReady()) return;
+      const container = ready();
+      if (!container) return;
       const name = nameOf(screen);
       const params = typeof screen === 'string' ? undefined : screen.params;
-      const chain = [...(find(ref.getRootState(), name) ?? []), name];
+      const chain = [...(find(container.getRootState(), name) ?? []), name];
       const [root, ...rest] = chain;
       if (!root) return;
       // `pop` makes v7 go back to a screen already in a stack, as v6 always does.
-      (ref.navigate as Navigate)(root, nest(rest, params), { pop: true });
+      (container.navigate as Navigate)(root, nest(rest, params), {
+        pop: true,
+      });
     },
     focused(screen) {
+      const container = ready();
       return (
-        ref.isReady() &&
-        focusedPath(ref.getRootState()).includes(nameOf(screen))
+        container !== null &&
+        focusedPath(container.getRootState()).includes(nameOf(screen))
       );
     },
     subscribe(listener) {
-      return ref.addListener('state', listener);
+      listeners.add(listener);
+      ready();
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size > 0) return;
+        attached.off?.();
+        attached.off = null;
+      };
     },
   };
 }

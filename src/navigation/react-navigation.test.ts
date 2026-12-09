@@ -47,6 +47,25 @@ function setup(ready = true) {
   return { navigation: reactNavigation(ref), calls, listeners };
 }
 
+function container(name: string, log: string[]): NavigationContainerRefLike {
+  return {
+    isReady: () => true,
+    getRootState: () => root,
+    navigate: () => log.push(`${name}:navigate`),
+    addListener: (_type, listener) => {
+      log.push(`${name}:on`);
+      const wrapped = () => listener();
+      wiring.set(name, wrapped);
+      return () => {
+        log.push(`${name}:off`);
+        wiring.delete(name);
+      };
+    },
+  };
+}
+
+const wiring = new Map<string, () => void>();
+
 describe('reactNavigation', () => {
   it('navigates to a root screen directly', () => {
     const { navigation, calls } = setup();
@@ -103,5 +122,46 @@ describe('reactNavigation', () => {
     navigation.subscribe(listener);
     listeners.forEach((item) => item());
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with a ref object', () => {
+    afterEach(() => wiring.clear());
+
+    it('waits for a container that mounts later', () => {
+      const log: string[] = [];
+      const ref: { current: NavigationContainerRefLike | null } = {
+        current: null,
+      };
+      const navigation = reactNavigation(ref);
+      expect(navigation.focused('Details')).toBe(false);
+      navigation.navigate('Details');
+      ref.current = container('a', log);
+      navigation.navigate('Details');
+      expect(log).toEqual(['a:navigate']);
+    });
+
+    it('moves its state listener to a remounted container', () => {
+      const log: string[] = [];
+      const ref = { current: container('a', log) };
+      const navigation = reactNavigation(ref);
+      const listener = jest.fn();
+      const unsubscribe = navigation.subscribe(listener);
+      ref.current = container('b', log);
+      expect(navigation.focused('Details')).toBe(true);
+      wiring.get('b')?.();
+      expect(listener).toHaveBeenCalledTimes(1);
+      unsubscribe();
+      expect(log).toEqual(['a:on', 'a:off', 'b:on', 'b:off']);
+    });
+
+    it('wires one listener per container, however many subscribe', () => {
+      const log: string[] = [];
+      const navigation = reactNavigation({ current: container('a', log) });
+      const first = navigation.subscribe(() => {});
+      const second = navigation.subscribe(() => {});
+      first();
+      second();
+      expect(log).toEqual(['a:on', 'a:off']);
+    });
   });
 });
