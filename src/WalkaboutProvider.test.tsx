@@ -197,6 +197,20 @@ describe('hooks outside a provider', () => {
     expect(screen.getByTestId('alone')).toBeOnTheScreen();
   });
 
+  it('warns when the target is not a host view', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    function Odd() {
+      const ref = useWalkaboutTarget('odd');
+      ref({ notAView: true });
+      return null;
+    }
+    render(<Odd />);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('The target "odd" is not a host view')
+    );
+    warn.mockRestore();
+  });
+
   it('throws a clear error for controls', () => {
     function Broken() {
       useWalkabout();

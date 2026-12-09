@@ -21,7 +21,7 @@ Wraps the content of a native modal so the tour can draw above it.
 
 ### `useWalkaboutTarget(id, options?)`
 
-Returns a callback ref (`WalkaboutTargetRef`) for a host view. It is stable
+Returns a callback ref (`WalkaboutTargetRef`) for a host view, `Animated.View`, or a component that forwards its ref to one. It is stable
 across renders. To combine it with a ref of your own, call both from one
 callback. `options.scroll` is the ref of the ScrollView or FlatList that
 contains the view.
