@@ -158,6 +158,19 @@ describe('WalkaboutProvider', () => {
     expect(await screen.findByText('Nice')).toBeOnTheScreen();
   });
 
+  it('only listens to touches during a press step', async () => {
+    setup();
+    const root = () => screen.getByTestId('walkabout-root');
+    expect(root().props.onTouchEnd).toBeUndefined();
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    expect(root().props.onTouchEnd).toBeUndefined();
+    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    fireEvent.press(screen.getByTestId('start-press'));
+    await screen.findByText('Tap it');
+    expect(root().props.onTouchEnd).toEqual(expect.any(Function));
+  });
+
   it('ignores a press outside the highlighted control', async () => {
     setup();
     fireEvent.press(screen.getByTestId('start-press'));
