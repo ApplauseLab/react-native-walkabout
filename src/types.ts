@@ -104,8 +104,17 @@ export type WalkaboutTheme = {
   spotlightRadius: number;
   /** Space between a target and the edge of its highlight. */
   spotlightPadding: number;
-  fontFamily?: string;
+  /**
+   * Font families of the built-in tooltip. Without one, the system font is
+   * used with a semibold weight for the title and buttons. With one, it is
+   * used as given, so name the bold face itself where the platform needs it
+   * (Android: one family name per font file).
+   */
+  fonts?: WalkaboutFonts;
 };
+
+/** Font families for the tooltip's title, body (also progress) and buttons. */
+export type WalkaboutFonts = { title?: string; body?: string; button?: string };
 
 /** Texts of the built-in tooltip. */
 export type WalkaboutLabels = {

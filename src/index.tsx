@@ -22,6 +22,7 @@ export type {
   Tour,
   WalkaboutEvent,
   WalkaboutEventBase,
+  WalkaboutFonts,
   WalkaboutInsets,
   WalkaboutLabels,
   WalkaboutNavigation,
