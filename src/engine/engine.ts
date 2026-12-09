@@ -36,7 +36,9 @@ export const TIMEOUT = 4000;
 /** How long a tour started at launch waits for navigation to be ready. */
 export const READY_TIMEOUT = 30000;
 const POLL = 100;
+/** Follow interval: starts short, doubles while the target is still, up to the maximum. */
 const FOLLOW = 250;
+const FOLLOW_MAX = 2000;
 const IDLE: Phase = { status: 'idle' };
 
 export class Engine {
@@ -221,18 +223,23 @@ export class Engine {
   async #follow(
     target: string,
     index: number,
-    signal: AbortSignal
+    signal: AbortSignal,
+    interval = FOLLOW
   ): Promise<void> {
-    while (!signal.aborted) {
-      await this.#platform.wait(FOLLOW);
-      if (signal.aborted) return;
-      const rect = await this.#platform.probe(target);
-      const phase = this.#phase;
-      if (signal.aborted || phase.status !== 'shown' || phase.index !== index)
-        return;
-      if (rect && (!phase.rect || !same(rect, phase.rect)))
-        this.#set({ ...phase, rect });
-    }
+    await this.#platform.wait(interval);
+    if (signal.aborted) return;
+    const rect = await this.#platform.probe(target);
+    const phase = this.#phase;
+    if (signal.aborted || phase.status !== 'shown' || phase.index !== index)
+      return;
+    const moved = rect !== null && (!phase.rect || !same(rect, phase.rect));
+    if (moved) this.#set({ ...phase, rect });
+    return this.#follow(
+      target,
+      index,
+      signal,
+      moved ? FOLLOW : Math.min(interval * 2, FOLLOW_MAX)
+    );
   }
 
   /**
