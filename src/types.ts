@@ -81,6 +81,11 @@ export type WalkaboutNavigation = {
   focused(screen: Screen): boolean;
   /** Calls the listener whenever navigation state changes. Returns unsubscribe. */
   subscribe(listener: () => void): () => void;
+  /**
+   * Whether navigation can navigate yet. A step waits up to 30 seconds for it
+   * before its own 4 second wait for the screen starts.
+   */
+  ready?(): boolean;
 };
 
 /** Props of a tooltip component, built-in or custom. */

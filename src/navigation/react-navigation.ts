@@ -46,7 +46,7 @@ export function reactNavigation(ref: NavigationRef): WalkaboutNavigation {
   const notify = () => listeners.forEach((listener) => listener());
 
   /** The ready container, after moving the state listener onto it if it changed. */
-  const ready = (): NavigationContainerRefLike | null => {
+  const current = (): NavigationContainerRefLike | null => {
     const container = 'isReady' in ref ? ref : ref.current;
     const unwired = attached.off === null && listeners.size > 0;
     if (container !== attached.container || unwired) {
@@ -62,7 +62,7 @@ export function reactNavigation(ref: NavigationRef): WalkaboutNavigation {
 
   return {
     navigate(screen) {
-      const container = ready();
+      const container = current();
       if (!container) return;
       const name = nameOf(screen);
       const params = typeof screen === 'string' ? undefined : screen.params;
@@ -75,15 +75,18 @@ export function reactNavigation(ref: NavigationRef): WalkaboutNavigation {
       });
     },
     focused(screen) {
-      const container = ready();
+      const container = current();
       return (
         container !== null &&
         focusedPath(container.getRootState()).includes(nameOf(screen))
       );
     },
+    ready() {
+      return current() !== null;
+    },
     subscribe(listener) {
       listeners.add(listener);
-      ready();
+      current();
       return () => {
         listeners.delete(listener);
         if (listeners.size > 0) return;

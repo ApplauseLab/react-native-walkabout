@@ -88,6 +88,7 @@ type WalkaboutNavigation = {
   navigate(screen: Screen): void;
   focused(screen: Screen): boolean;
   subscribe(listener: () => void): () => void;
+  ready?(): boolean;
 };
 
 type TooltipProps = {
