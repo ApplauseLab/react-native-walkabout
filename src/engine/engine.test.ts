@@ -214,6 +214,7 @@ describe('Engine', () => {
     expect(events[0]).toEqual({
       type: 'start',
       tour: 'welcome',
+      step: 'fab',
       index: 1,
       resumed: true,
     });

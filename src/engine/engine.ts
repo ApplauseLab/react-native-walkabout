@@ -77,7 +77,13 @@ export class Engine {
     this.#end('stop');
     const resumed = progress?.status === 'active';
     const index = progress?.status === 'active' ? progress.index : 0;
-    this.#platform.emit({ type: 'start', tour: tour.id, index, resumed });
+    this.#platform.emit({
+      type: 'start',
+      tour: tour.id,
+      step: stepAt(tour, index).id,
+      index,
+      resumed,
+    });
     this.#unsubscribe =
       this.#platform.navigation()?.subscribe(this.#navigated) ?? null;
     this.#go(tour, index);

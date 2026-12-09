@@ -21,6 +21,7 @@ export type {
   TooltipProps,
   Tour,
   WalkaboutEvent,
+  WalkaboutEventBase,
   WalkaboutInsets,
   WalkaboutLabels,
   WalkaboutNavigation,

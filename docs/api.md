@@ -57,25 +57,17 @@ type Step = {
   before?: (signal: AbortSignal) => void | Promise<void>;
 };
 
-type WalkaboutEvent =
-  | { type: 'start'; tour: string; index: number; resumed: boolean }
-  | { type: 'step'; tour: string; step: string; index: number }
-  | { type: 'missing'; tour: string; step: string; index: number }
-  | {
-      type: 'end';
-      tour: string;
-      step: string;
-      index: number;
-      reason: 'complete' | 'skip' | 'stop';
-    }
-  | {
-      type: 'end';
-      tour: string;
-      step: string;
-      index: number;
-      reason: 'error';
-      error: unknown;
-    };
+// Every event has the tour, the step it is on and that step's index.
+type WalkaboutEventBase = { tour: string; step: string; index: number };
+
+type WalkaboutEvent = WalkaboutEventBase &
+  (
+    | { type: 'start'; resumed: boolean }
+    | { type: 'step' }
+    | { type: 'missing' }
+    | { type: 'end'; reason: 'complete' | 'skip' | 'stop' }
+    | { type: 'end'; reason: 'error'; error: unknown }
+  );
 
 type WalkaboutStorage = {
   get(

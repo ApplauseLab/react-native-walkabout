@@ -168,7 +168,8 @@ reported in development and never block the tour.
 
 ## Analytics
 
-`onEvent` receives every event:
+`onEvent` receives every event. Each has `tour`, `step` and `index`, so one
+analytics call can handle them all:
 
 | Event     | When                                                               |
 | --------- | ------------------------------------------------------------------ |
