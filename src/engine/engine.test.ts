@@ -31,6 +31,7 @@ function setup(
   const events: WalkaboutEvent[] = [];
   const listeners = new Set<() => void>();
   const route = { current: 'Home' };
+  const waits: number[] = [];
   const name = (screen: Screen) =>
     typeof screen === 'string' ? screen : screen.name;
   const navigation: WalkaboutNavigation = {
@@ -56,12 +57,13 @@ function setup(
       ),
     // A real timer, so a condition that stays false does not starve the test.
     wait: (ms) =>
-      new Promise((resolve) =>
+      new Promise((resolve) => {
+        waits.push(ms);
         setImmediate(() => {
           clock.now += ms;
           resolve();
-        })
-      ),
+        });
+      }),
     now: () => clock.now,
     probe: async (id) => targets.get(id) ?? null,
     visible: () => true,
@@ -77,7 +79,7 @@ function setup(
   };
   const engine = new Engine(() => options.tours ?? [tour], platform);
   engines.push(engine);
-  return { engine, events, storage, targets, route, navigation };
+  return { engine, events, storage, targets, route, navigation, waits };
 }
 
 /** Lets every pending promise and simulated frame run. */
@@ -181,6 +183,20 @@ describe('Engine', () => {
     targets.set('fab', moved);
     await settle();
     expect((await shown(engine)).rect).toEqual(moved);
+  });
+
+  it('measures a still target less and less often, and quickly again after it moves', async () => {
+    const { engine, targets, waits } = setup();
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    await shown(engine);
+    await eventually(() => waits.length >= 5);
+    expect(waits.slice(0, 5)).toEqual([250, 500, 1000, 2000, 2000]);
+    targets.set('fab', { ...box, y: 300 });
+    const seen = waits.length;
+    await eventually(() => waits.length >= seen + 2);
+    expect(waits.slice(seen, seen + 2)).toEqual([250, 500]);
   });
 
   it('shows the step without a highlight when the target never appears', async () => {

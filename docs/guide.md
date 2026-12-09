@@ -66,7 +66,11 @@ development). Screens therefore render in their own tests.
 
 Give a step a `screen`. The tour navigates there, waits until it is focused,
 then waits until the target's position is the same on two frames in a row, so
-transitions of any length are covered.
+transitions of any length are covered. While the step is shown, the tour
+keeps checking the target, so the highlight follows layout that moves later
+(a header inset, a sheet finishing its slide, data loading above it). It
+checks every 250 ms, then less often while nothing moves, down to every two
+seconds.
 
 With React Navigation, name the screen. Screens nested in mounted tab or stack
 navigators are found automatically. Pass params with `{ name, params }`.
