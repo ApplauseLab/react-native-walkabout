@@ -1,0 +1,26 @@
+name: Publish
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+  # npm trusted publishing: no token, and the package gets a provenance statement.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Check
+        run: yarn lint && yarn typecheck && yarn test --ci
+
+      - name: Publish
+        run: npm publish --provenance --access public
