@@ -54,15 +54,17 @@ const welcome = defineTour({
   ],
 });
 
-<NavigationContainer ref={navigationRef}>
+<SafeAreaProvider>
   <WalkaboutProvider
     tours={[welcome]}
     navigation={reactNavigation(navigationRef)}
     insets={insets}
   >
-    <RootStack />
+    <NavigationContainer ref={navigationRef}>
+      <RootStack />
+    </NavigationContainer>
   </WalkaboutProvider>
-</NavigationContainer>;
+</SafeAreaProvider>;
 
 function HomeScreen() {
   const create = useWalkaboutTarget('create');

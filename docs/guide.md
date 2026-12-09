@@ -2,26 +2,44 @@
 
 ## Setup
 
-Wrap the app once, inside the navigation container and outside anything that
-renders sheets, so the tour draws above them:
+Wrap the app once. Two rules decide where:
+
+- **Outside anything that renders sheets or overlays through a portal**, such
+  as `BottomSheetModalProvider`, so the tour draws above them.
+- **Inside `SafeAreaProvider`**, so you can pass the insets.
+
+Its position relative to the navigation container does not matter: the
+navigation adapter only uses the container's ref.
 
 ```tsx
 <GestureHandlerRootView style={{ flex: 1 }}>
   <SafeAreaProvider>
-    <NavigationContainer ref={navigationRef}>
-      <WalkaboutProvider
-        tours={tours}
-        navigation={reactNavigation(navigationRef)}
-        insets={insets}
-      >
-        <BottomSheetModalProvider>
+    <Tours>
+      <BottomSheetModalProvider>
+        <NavigationContainer ref={navigationRef}>
           <RootStack />
-        </BottomSheetModalProvider>
-      </WalkaboutProvider>
-    </NavigationContainer>
+        </NavigationContainer>
+      </BottomSheetModalProvider>
+    </Tours>
   </SafeAreaProvider>
 </GestureHandlerRootView>
 ```
+
+```tsx
+const navigation = reactNavigation(navigationRef);
+
+function Tours({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <WalkaboutProvider tours={tours} navigation={navigation} insets={insets}>
+      {children}
+    </WalkaboutProvider>
+  );
+}
+```
+
+`navigationRef` can be the container ref (`createNavigationContainerRef()`)
+or a ref object holding it (`createRef()`, `useRef()`).
 
 Pass the safe-area insets (`useSafeAreaInsets()` in a component above the
 provider) so tooltips stay clear of the notch and home indicator.
@@ -186,6 +204,25 @@ back button goes to the previous step, or skips on the first.
 
 ## Testing
 
+### Jest
+
+The package ships ES modules, so Jest must transform it. Add it to
+`transformIgnorePatterns`, next to `react-native`:
+
+```js
+transformIgnorePatterns: [
+  'node_modules/(?!(react-native|@react-native|react-native-walkabout)/)',
+],
+```
+
+The library uses Reanimated and react-native-svg; your existing mocks for
+them are enough. Outside a provider, `useWalkaboutTarget` does nothing, so
+screens can be tested on their own.
+
+### End to end
+
 The built-in tooltip's buttons have the test IDs `walkabout-next`,
-`walkabout-back` and `walkabout-skip`. The example app's
-[Maestro flow](../example/e2e/tour.yaml) shows a full tour under test.
+`walkabout-back` and `walkabout-skip`. While a step is shown the app behind it
+is hidden from accessibility, so assert on the tooltip's text rather than on
+the app. The example app's [Maestro flow](../example/e2e/tour.yaml) shows a
+full tour under test.
