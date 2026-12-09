@@ -53,12 +53,22 @@ describe('backdropPath', () => {
 
 describe('place', () => {
   it('centres the tooltip without a hole', () => {
-    expect(place(null, tooltip, bounds, 'auto')).toEqual({ x: 50, y: 340 });
+    expect(place(null, tooltip, bounds, 'auto')).toEqual({
+      x: 50,
+      y: 340,
+      side: null,
+      caret: 0,
+    });
   });
 
   it('prefers below, then above', () => {
     const cut = { x: 150, y: 100, width: 100, height: 50 };
-    expect(place(cut, tooltip, bounds, 'auto')).toEqual({ x: 50, y: 162 });
+    expect(place(cut, tooltip, bounds, 'auto')).toEqual({
+      x: 50,
+      y: 162,
+      side: 'bottom',
+      caret: 150,
+    });
     const low = { x: 150, y: 700, width: 100, height: 50 };
     expect(place(low, tooltip, bounds, 'auto').y).toBe(700 - 12 - 120);
   });
@@ -80,6 +90,22 @@ describe('place', () => {
     expect(point.x).toBe(100);
     expect(point.y).toBeGreaterThanOrEqual(0);
     expect(point.y).toBeLessThanOrEqual(800 - 120);
+  });
+});
+
+describe('caret', () => {
+  it('points at a target near the edge, clear of the rounded corners', () => {
+    const tab = { x: 340, y: 700, width: 50, height: 50 };
+    const point = place(tab, tooltip, bounds, 'auto');
+    expect(point.side).toBe('top');
+    expect(point.caret).toBe(265);
+    const left = place({ ...tab, x: 0 }, tooltip, bounds, 'auto');
+    expect(left.caret).toBe(25);
+  });
+
+  it('is dropped when the tooltip has to overlap the target', () => {
+    const tall = { x: 150, y: 50, width: 100, height: 700 };
+    expect(place(tall, tooltip, bounds, 'auto').side).toBeNull();
   });
 });
 

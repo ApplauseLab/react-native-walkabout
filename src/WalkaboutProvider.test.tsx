@@ -117,6 +117,22 @@ describe('WalkaboutProvider', () => {
     expect(events.at(-1)).toMatchObject({ reason: 'complete' });
   });
 
+  it('points the built-in tooltip at its target, and not on a centred step', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    fireEvent(screen.getByText('Welcome'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
+    });
+    expect(screen.queryByTestId('walkabout-caret')).toBeNull();
+    fireEvent.press(screen.getByTestId('walkabout-next'));
+    await screen.findByText('Start anything here.');
+    fireEvent(screen.getByText('Create'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
+    });
+    expect(await screen.findByTestId('walkabout-caret')).toBeTruthy();
+  });
+
   it('blocks the app and hides it from screen readers during a step', async () => {
     setup();
     fireEvent.press(screen.getByTestId('start'));
