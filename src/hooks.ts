@@ -12,16 +12,17 @@ import type { Measurable, Scrollable } from './targets/targets';
 import type { Step } from './types';
 
 /**
- * A callback ref for a tour target. A callback rather than a ref object, so
- * it fits the ref prop of any host view under both the current and the
- * legacy React Native types.
+ * A callback ref for a tour target. It takes `unknown` so it fits the ref
+ * prop of any component under any React Native types, including
+ * `Animated.View`; the view is checked when it mounts instead.
  */
-export type WalkaboutTargetRef = (node: Measurable | null) => void;
+export type WalkaboutTargetRef = (node: unknown) => void;
 
 /**
  * Marks a view as a tour target. Attach the returned ref to a host view
- * (View, Pressable, Text). Pass `scroll` when the view sits in a ScrollView or
- * FlatList, so the tour can scroll it into view.
+ * (View, Pressable, Text, Animated.View) or a component that forwards its
+ * ref to one. Pass `scroll` when the view sits in a ScrollView or FlatList,
+ * so the tour can scroll it into view.
  */
 export function useWalkaboutTarget(
   id: string,
@@ -35,9 +36,30 @@ export function useWalkaboutTarget(
     () => core?.targets.add(id, { ref: node, scroll }),
     [core, id, scroll]
   );
-  return useCallback((value: Measurable | null) => {
-    node.current = value;
-  }, []);
+  return useCallback(
+    (value: unknown) => {
+      if (value === null || measurable(value)) {
+        node.current = value;
+        return;
+      }
+      node.current = null;
+      if (__DEV__) {
+        console.warn(
+          `[walkabout] The target "${id}" is not a host view. Attach it to a View, or forward the ref to one.`
+        );
+      }
+    },
+    [id]
+  );
+}
+
+function measurable(value: unknown): value is Measurable {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'measureInWindow' in value &&
+    typeof value.measureInWindow === 'function'
+  );
 }
 
 export type WalkaboutControls = {
