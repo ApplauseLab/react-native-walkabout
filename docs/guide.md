@@ -1,0 +1,191 @@
+# Guide
+
+## Setup
+
+Wrap the app once, inside the navigation container and outside anything that
+renders sheets, so the tour draws above them:
+
+```tsx
+<GestureHandlerRootView style={{ flex: 1 }}>
+  <SafeAreaProvider>
+    <NavigationContainer ref={navigationRef}>
+      <WalkaboutProvider
+        tours={tours}
+        navigation={reactNavigation(navigationRef)}
+        insets={insets}
+      >
+        <BottomSheetModalProvider>
+          <RootStack />
+        </BottomSheetModalProvider>
+      </WalkaboutProvider>
+    </NavigationContainer>
+  </SafeAreaProvider>
+</GestureHandlerRootView>
+```
+
+Pass the safe-area insets (`useSafeAreaInsets()` in a component above the
+provider) so tooltips stay clear of the notch and home indicator.
+
+## Targets
+
+Attach `useWalkaboutTarget(id)` to a host view: `View`, `Pressable`, `Text`.
+A custom component needs to forward the ref to one of these.
+
+```tsx
+const ref = useWalkaboutTarget('upload');
+return <Pressable ref={ref} onPress={upload} />;
+```
+
+Ids are global. If two mounted views use the same id (a tab screen that stays
+mounted, for example), the newest one wins and a development warning is shown.
+Give shared components an id per screen.
+
+Outside a provider the hook does nothing, so screens render in their own tests.
+
+## Steps on other screens
+
+Give a step a `screen`. The tour navigates there, waits until it is focused,
+then waits until the target's position is the same on two frames in a row, so
+transitions of any length are covered.
+
+With React Navigation, name the screen. Screens nested in mounted tab or stack
+navigators are found automatically. Pass params with `{ name, params }`.
+
+```ts
+{ id: 'records', screen: 'Timeline', target: 'upload', title: 'Upload a record' }
+```
+
+Back goes to the previous step, and to its screen. A screen that is already in
+the stack is returned to rather than pushed again (`pop: true` on v7).
+
+If the user leaves a step's screen another way, the step waits for the screen
+to come back. If the screen never comes back within four seconds, the tour
+stops and keeps its progress.
+
+Other navigation libraries need an object with `navigate`, `focused` and
+`subscribe`; see `WalkaboutNavigation` in the [API](./api.md).
+
+## Lists
+
+Pass the list's ref so the tour can scroll a target into view:
+
+```tsx
+const list = useRef<FlatList<Item>>(null);
+const ref = useWalkaboutTarget('first-task', { scroll: list });
+```
+
+The row must be rendered. For a virtualized list, target a row near the top
+or raise `initialNumToRender`.
+
+## Bottom sheets
+
+Sheets that render through a portal, such as `@gorhom/bottom-sheet`'s
+`BottomSheetModal`, need nothing extra as long as their provider is inside
+`WalkaboutProvider`. Open the sheet in the step's `before`:
+
+```ts
+{ id: 'filters', screen: 'Feed', target: 'filters-apply', title: 'Filters', before: () => sheet.current?.present() }
+```
+
+`before` runs once the step's screen is focused. It may return a promise. Its
+signal is aborted if the user moves on first; a rejection ends the tour.
+
+## Native modals
+
+A React Native `<Modal>` or a native-stack screen with `presentation: 'modal'`
+renders above the provider. Wrap its content in `WalkaboutHost` so the tour
+draws there while it is open:
+
+```tsx
+function ShareScreen() {
+  return (
+    <WalkaboutHost>
+      <ShareContent />
+    </WalkaboutHost>
+  );
+}
+```
+
+## Steps that need an action
+
+`advance: 'press'` cuts a real hole: the highlighted control works, everything
+else stays blocked, and the step moves on after the press. If the press
+navigates away from the step's screen, that counts too.
+
+A function is checked every 100 ms and moves on when it returns true:
+
+```ts
+{ id: 'log', target: 'mood', title: 'Log your mood', advance: () => store.getState().moodLogged }
+```
+
+Neither kind shows a Next button; Back and Skip stay available.
+
+## Saving progress
+
+Pass a storage with `get` and `set`, synchronous or asynchronous:
+
+```ts
+const storage: WalkaboutStorage = {
+  get: (key) => mmkv.getString(key),
+  set: (key, value) => mmkv.set(key, value),
+};
+```
+
+Each tour saves its version, its status and the current step under
+`walkabout:<tour id>`. Then:
+
+- `start(id)` resumes an unfinished tour at its step.
+- `start(id, { once: true })` does nothing if the tour was completed or skipped.
+- Raising a tour's `version` resets its progress.
+
+Storage can be remote, for example a user preference on your server, as long
+as reads resolve quickly. Failed reads count as no progress; failed writes are
+reported in development and never block the tour.
+
+## Analytics
+
+`onEvent` receives every event:
+
+| Event     | When                                                               |
+| --------- | ------------------------------------------------------------------ |
+| `start`   | A tour starts. `resumed` is true when saved progress was used.     |
+| `step`    | A step is shown.                                                   |
+| `missing` | A step's target never appeared; the step is shown centred instead. |
+| `end`     | The tour ended. `reason` is `complete`, `skip`, `stop` or `error`. |
+
+`stop` and `error` keep progress, so the next start resumes.
+
+## Theming
+
+```tsx
+<WalkaboutProvider
+  theme={{
+    backdrop: 'rgba(0, 14, 27, 0.72)',
+    surface: '#141933',
+    text: '#FFFFFF',
+    accent: '#4764FF',
+    fontFamily: 'Manrope',
+  }}
+  labels={{
+    next: 'Continue',
+    progress: (index, count) => `${index + 1}/${count}`,
+  }}
+/>
+```
+
+Or replace the tooltip entirely with `tooltip={MyTooltip}`; it receives
+`TooltipProps`. A custom tooltip should move screen-reader focus to its title
+when it mounts, as the built-in one does.
+
+## Accessibility
+
+While a step is shown, the app behind it is hidden from screen readers and the
+built-in tooltip takes focus. Steps that need an action leave the app
+reachable. Animations follow the system reduce-motion setting. The Android
+back button goes to the previous step, or skips on the first.
+
+## Testing
+
+The built-in tooltip's buttons have the test IDs `walkabout-next`,
+`walkabout-back` and `walkabout-skip`. The example app's
+[Maestro flow](../example/e2e/tour.yaml) shows a full tour under test.
