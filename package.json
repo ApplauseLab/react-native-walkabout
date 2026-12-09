@@ -26,7 +26,7 @@
     "prepare": "bob build",
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
-    "test": "jest --passWithNoTests",
+    "test": "jest",
     "check:package": "publint && attw --pack . --profile esm-only --ignore-rules cjs-resolves-to-esm"
   },
   "keywords": [

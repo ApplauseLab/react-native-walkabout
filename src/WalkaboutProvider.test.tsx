@@ -1,0 +1,210 @@
+import { Pressable, Text, View } from 'react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react-native';
+import {
+  WalkaboutProvider,
+  defineTour,
+  useWalkabout,
+  useWalkaboutTarget,
+  type TooltipProps,
+  type Tour,
+  type WalkaboutEvent,
+} from './index';
+
+const tour = defineTour({
+  id: 'welcome',
+  version: 1,
+  steps: [
+    { id: 'hello', title: 'Welcome', body: 'A short tour.' },
+    {
+      id: 'create',
+      target: 'create',
+      title: 'Create',
+      body: 'Start anything here.',
+    },
+  ],
+});
+
+const press = defineTour({
+  id: 'press',
+  version: 1,
+  steps: [
+    { id: 'tap', target: 'create', title: 'Tap it', advance: 'press' },
+    { id: 'after', title: 'Nice' },
+  ],
+});
+
+type Box = [number, number, number, number];
+
+/**
+ * The test renderer has no native views: refs point at the mocked View class,
+ * whose measureInWindow never calls back. Give it a fixed box instead.
+ */
+function place(testID: string, box: Box) {
+  const mock = screen.getByTestId(testID).parent?.instance as {
+    measureInWindow: (callback: (...values: Box) => void) => void;
+  };
+  mock.measureInWindow = (callback) => callback(...box);
+}
+
+function Screen() {
+  const target = useWalkaboutTarget('create');
+  const controls = useWalkabout();
+  return (
+    <View>
+      <Pressable ref={target} testID="create" onPress={() => {}}>
+        <Text>New</Text>
+      </Pressable>
+      <Text testID="current">{controls.step?.id ?? 'none'}</Text>
+      <Pressable testID="start" onPress={() => controls.start('welcome')} />
+      <Pressable testID="start-press" onPress={() => controls.start('press')} />
+    </View>
+  );
+}
+
+function setup(
+  props: {
+    tours?: Tour[];
+    tooltip?: (props: TooltipProps) => React.ReactNode;
+  } = {}
+) {
+  const events: WalkaboutEvent[] = [];
+  render(
+    <WalkaboutProvider
+      tours={props.tours ?? [tour, press]}
+      onEvent={(event) => events.push(event)}
+      {...(props.tooltip ? { tooltip: props.tooltip } : {})}
+    >
+      <Screen />
+    </WalkaboutProvider>
+  );
+  place('walkabout-root', [0, 0, 400, 800]);
+  place('create', [20, 100, 120, 44]);
+  fireEvent(screen.getByTestId('walkabout-root'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
+  });
+  return { events };
+}
+
+describe('WalkaboutProvider', () => {
+  it('walks through a tour with the built-in tooltip', async () => {
+    const { events } = setup();
+    fireEvent.press(screen.getByTestId('start'));
+    expect(await screen.findByText('Welcome')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 2')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByTestId('walkabout-next'));
+    expect(await screen.findByText('Start anything here.')).toBeOnTheScreen();
+    expect(
+      screen.getByTestId('current', { includeHiddenElements: true })
+    ).toHaveTextContent('create');
+
+    fireEvent.press(screen.getByText('Done'));
+    await waitFor(() =>
+      expect(screen.queryByText('Create')).not.toBeOnTheScreen()
+    );
+    expect(events.map((event) => event.type)).toEqual([
+      'start',
+      'step',
+      'step',
+      'end',
+    ]);
+    expect(events.at(-1)).toMatchObject({ reason: 'complete' });
+  });
+
+  it('blocks the app and hides it from screen readers during a step', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    expect(screen.getByTestId('walkabout-blocker')).toBeOnTheScreen();
+    expect(screen.queryByTestId('create')).toBeNull();
+    expect(
+      screen.getByTestId('create', { includeHiddenElements: true })
+    ).toBeTruthy();
+  });
+
+  it('skips from the tooltip', async () => {
+    const { events } = setup();
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    await waitFor(() =>
+      expect(screen.queryByText('Welcome')).not.toBeOnTheScreen()
+    );
+    expect(events.at(-1)).toMatchObject({
+      type: 'end',
+      reason: 'skip',
+      step: 'hello',
+    });
+  });
+
+  it('opens the hole and moves on when the highlighted control is pressed', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start-press'));
+    await screen.findByText('Tap it');
+    expect(screen.queryByTestId('walkabout-next')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId('walkabout-band')).toHaveLength(4);
+    expect(screen.getByTestId('create')).toBeOnTheScreen();
+
+    const root = screen.getByTestId('walkabout-root');
+    const touch = { nativeEvent: { pageX: 60, pageY: 120 } };
+    fireEvent(root, 'touchStart', touch);
+    fireEvent(root, 'touchEnd', touch);
+    expect(await screen.findByText('Nice')).toBeOnTheScreen();
+  });
+
+  it('ignores a press outside the highlighted control', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start-press'));
+    await screen.findByText('Tap it');
+    const root = screen.getByTestId('walkabout-root');
+    const touch = { nativeEvent: { pageX: 300, pageY: 600 } };
+    fireEvent(root, 'touchStart', touch);
+    fireEvent(root, 'touchEnd', touch);
+    await act(
+      () => new Promise<void>((resolve) => setTimeout(() => resolve(), 20))
+    );
+    expect(screen.getByText('Tap it')).toBeOnTheScreen();
+  });
+
+  it('renders a custom tooltip', async () => {
+    setup({
+      tooltip: ({ step, next }) => (
+        <Pressable testID="custom" onPress={next}>
+          <Text>{`custom ${step.title}`}</Text>
+        </Pressable>
+      ),
+    });
+    fireEvent.press(screen.getByTestId('start'));
+    expect(await screen.findByText('custom Welcome')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('custom'));
+    expect(await screen.findByText('custom Create')).toBeOnTheScreen();
+  });
+});
+
+describe('hooks outside a provider', () => {
+  it('lets targets render, so screens can be tested on their own', () => {
+    function Lonely() {
+      const ref = useWalkaboutTarget('alone');
+      return <View ref={ref} testID="alone" />;
+    }
+    render(<Lonely />);
+    expect(screen.getByTestId('alone')).toBeOnTheScreen();
+  });
+
+  it('throws a clear error for controls', () => {
+    function Broken() {
+      useWalkabout();
+      return null;
+    }
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<Broken />)).toThrow(
+      'useWalkabout must be used inside WalkaboutProvider'
+    );
+  });
+});

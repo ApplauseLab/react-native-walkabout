@@ -1,0 +1,130 @@
+import type { ComponentType } from 'react';
+
+/** A rectangle in the coordinates of the layer the tour is drawn in. */
+export type Rect = { x: number; y: number; width: number; height: number };
+
+/**
+ * A screen to show a step on. The navigation adapter receives it untouched, so
+ * its meaning (a route name, a path) is up to the adapter.
+ */
+export type Screen = string | { name: string; params?: object };
+
+/** One stop of a tour. */
+export type Step = {
+  /** Unique within the tour. Used in events and saved progress. */
+  id: string;
+  /** Id passed to `useWalkaboutTarget`. Leave it out for a centred step. */
+  target?: string;
+  /** Screen the step is on. The tour navigates there before showing it. */
+  screen?: Screen;
+  title: string;
+  body?: string;
+  /** Side of the target the tooltip prefers. Defaults to `'auto'`. */
+  placement?: 'top' | 'bottom' | 'auto';
+  /** Shape of the highlight. Defaults to `'rounded'`. */
+  shape?: 'rounded' | 'circle' | 'pill';
+  /**
+   * How the step moves on. `'button'` (default) shows Next. `'press'` lets the
+   * user press the highlighted control. A function is checked every 100 ms
+   * and moves on when it returns true.
+   */
+  advance?: 'button' | 'press' | (() => boolean);
+  /**
+   * Runs once the step's screen is focused and before its target is looked
+   * up, for example to open a sheet. The signal is aborted when the tour moves
+   * elsewhere first. A rejection ends the tour.
+   */
+  before?: (signal: AbortSignal) => void | Promise<void>;
+};
+
+/** A tour. Raise `version` when its steps change so saved progress resets. */
+export type Tour = { id: string; version: number; steps: readonly Step[] };
+
+/**
+ * Why a tour ended. `stop` and `error` keep saved progress, so the next
+ * `start` resumes; `complete` and `skip` mark the tour as done.
+ */
+export type EndReason = 'complete' | 'skip' | 'stop' | 'error';
+
+/** Everything a tour reports, for analytics. */
+export type WalkaboutEvent =
+  | { type: 'start'; tour: string; index: number; resumed: boolean }
+  | { type: 'step'; tour: string; step: string; index: number }
+  | { type: 'missing'; tour: string; step: string; index: number }
+  | {
+      type: 'end';
+      tour: string;
+      step: string;
+      index: number;
+      reason: Exclude<EndReason, 'error'>;
+    }
+  | {
+      type: 'end';
+      tour: string;
+      step: string;
+      index: number;
+      reason: 'error';
+      error: unknown;
+    };
+
+/** Where progress is saved. Sync or async, e.g. MMKV, AsyncStorage or a server. */
+export type WalkaboutStorage = {
+  get(
+    key: string
+  ): string | null | undefined | Promise<string | null | undefined>;
+  set(key: string, value: string): void | Promise<void>;
+};
+
+/** The three things a tour needs from a navigation library. */
+export type WalkaboutNavigation = {
+  navigate(screen: Screen): void;
+  focused(screen: Screen): boolean;
+  /** Calls the listener whenever navigation state changes. Returns unsubscribe. */
+  subscribe(listener: () => void): () => void;
+};
+
+/** Props of a tooltip component, built-in or custom. */
+export type TooltipProps = {
+  step: Step;
+  index: number;
+  count: number;
+  next(): void;
+  back(): void;
+  skip(): void;
+};
+
+/** Colours and sizes of the built-in overlay and tooltip. */
+export type WalkaboutTheme = {
+  backdrop: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+  onAccent: string;
+  /** Corner radius of the tooltip. */
+  radius: number;
+  /** Corner radius of a `'rounded'` highlight. */
+  spotlightRadius: number;
+  /** Space between a target and the edge of its highlight. */
+  spotlightPadding: number;
+  fontFamily?: string;
+};
+
+/** Texts of the built-in tooltip. */
+export type WalkaboutLabels = {
+  next: string;
+  done: string;
+  back: string;
+  skip: string;
+  progress(index: number, count: number): string;
+};
+
+export type WalkaboutTooltip = ComponentType<TooltipProps>;
+
+/** Areas the tooltip must stay clear of, such as the notch and home indicator. */
+export type WalkaboutInsets = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};

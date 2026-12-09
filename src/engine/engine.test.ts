@@ -1,0 +1,374 @@
+import { Engine, TIMEOUT, type Platform } from './engine';
+import type {
+  Rect,
+  Screen,
+  Tour,
+  WalkaboutEvent,
+  WalkaboutNavigation,
+} from '../types';
+
+const box: Rect = { x: 10, y: 20, width: 100, height: 40 };
+
+const tour: Tour = {
+  id: 'welcome',
+  version: 1,
+  steps: [
+    { id: 'intro', title: 'Hi' },
+    { id: 'fab', target: 'fab', title: 'Create' },
+    { id: 'list', target: 'list', screen: 'List', title: 'Your list' },
+  ],
+};
+
+const engines: Engine[] = [];
+afterEach(() => engines.splice(0).forEach((engine) => engine.dispose()));
+
+function setup(
+  options: { tours?: Tour[]; saved?: Record<string, string> } = {}
+) {
+  const clock = { now: 0 };
+  const targets = new Map<string, Rect>([['fab', box]]);
+  const storage = new Map(Object.entries(options.saved ?? {}));
+  const events: WalkaboutEvent[] = [];
+  const listeners = new Set<() => void>();
+  const route = { current: 'Home' };
+  const name = (screen: Screen) =>
+    typeof screen === 'string' ? screen : screen.name;
+  const navigation: WalkaboutNavigation = {
+    navigate: (screen) => {
+      route.current = name(screen);
+      listeners.forEach((listener) => listener());
+    },
+    focused: (screen) => route.current === name(screen),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  const platform: Platform = {
+    frame: async () => {
+      clock.now += 16;
+    },
+    // A real timer, so a condition that stays false does not starve the test.
+    wait: (ms) =>
+      new Promise((resolve) =>
+        setImmediate(() => {
+          clock.now += ms;
+          resolve();
+        })
+      ),
+    now: () => clock.now,
+    probe: async (id) => targets.get(id) ?? null,
+    visible: () => true,
+    reveal: async () => false,
+    navigation: () => navigation,
+    storage: () => ({
+      get: (key) => storage.get(key),
+      set: (key, value) => {
+        storage.set(key, value);
+      },
+    }),
+    emit: (event) => events.push(event),
+  };
+  const engine = new Engine(() => options.tours ?? [tour], platform);
+  engines.push(engine);
+  return { engine, events, storage, targets, route, navigation };
+}
+
+/** Lets every pending promise and simulated frame run. */
+const settle = () =>
+  new Promise<void>((resolve) => setImmediate(() => resolve()));
+
+async function shown(engine: Engine) {
+  await settle();
+  const phase = engine.getSnapshot();
+  if (phase.status !== 'shown')
+    throw new Error(`Expected a shown step, got ${phase.status}`);
+  return phase;
+}
+
+describe('Engine', () => {
+  it('runs a tour from start to completion', async () => {
+    const { engine, events, storage } = setup();
+    await engine.start('welcome');
+    expect((await shown(engine)).index).toBe(0);
+    engine.next();
+    const second = await shown(engine);
+    expect(second).toMatchObject({ index: 1, rect: box });
+    engine.next();
+    expect((await shown(engine)).index).toBe(2);
+    engine.next();
+    expect(engine.getSnapshot()).toEqual({ status: 'idle' });
+    expect(events.map((event) => event.type)).toEqual([
+      'start',
+      'step',
+      'step',
+      'missing',
+      'step',
+      'end',
+    ]);
+    expect(events.at(-1)).toMatchObject({ reason: 'complete', step: 'list' });
+    await settle();
+    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toEqual({
+      status: 'complete',
+      index: 2,
+      version: 1,
+    });
+  });
+
+  it('navigates to the step screen and waits until it is focused', async () => {
+    const { engine, route, targets } = setup();
+    targets.set('list', box);
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    await shown(engine);
+    engine.next();
+    const phase = await shown(engine);
+    expect(route.current).toBe('List');
+    expect(phase.rect).toEqual(box);
+  });
+
+  it('goes back to the previous screen with the previous step', async () => {
+    const { engine, route } = setup({
+      tours: [
+        {
+          id: 'tabs',
+          version: 1,
+          steps: [
+            { id: 'home', screen: 'Home', title: 'Home' },
+            { id: 'list', screen: 'List', title: 'List' },
+          ],
+        },
+      ],
+    });
+    await engine.start('tabs');
+    await shown(engine);
+    engine.next();
+    await shown(engine);
+    expect(route.current).toBe('List');
+    engine.back();
+    expect((await shown(engine)).index).toBe(0);
+    expect(route.current).toBe('Home');
+  });
+
+  it('follows a target that moves after it is shown', async () => {
+    const { engine, targets } = setup();
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    expect((await shown(engine)).rect).toEqual(box);
+    const moved = { ...box, y: 140 };
+    targets.set('fab', moved);
+    await settle();
+    expect((await shown(engine)).rect).toEqual(moved);
+  });
+
+  it('shows the step without a highlight when the target never appears', async () => {
+    const { engine, events } = setup();
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    engine.next();
+    const phase = await shown(engine);
+    expect(phase).toMatchObject({ index: 2, rect: null });
+    expect(events).toContainEqual({
+      type: 'missing',
+      tour: 'welcome',
+      step: 'list',
+      index: 2,
+    });
+  });
+
+  it('resumes saved progress and reports it', async () => {
+    const { engine, events } = setup({
+      saved: {
+        'walkabout:welcome': JSON.stringify({
+          status: 'active',
+          index: 1,
+          version: 1,
+        }),
+      },
+    });
+    await engine.start('welcome');
+    expect((await shown(engine)).index).toBe(1);
+    expect(events[0]).toEqual({
+      type: 'start',
+      tour: 'welcome',
+      index: 1,
+      resumed: true,
+    });
+  });
+
+  it('ignores progress saved by another version', async () => {
+    const { engine } = setup({
+      saved: {
+        'walkabout:welcome': JSON.stringify({
+          status: 'active',
+          index: 1,
+          version: 0,
+        }),
+      },
+    });
+    await engine.start('welcome');
+    expect((await shown(engine)).index).toBe(0);
+  });
+
+  it('does not start a finished tour with once, but replays it without', async () => {
+    const { engine } = setup({
+      saved: {
+        'walkabout:welcome': JSON.stringify({
+          status: 'skip',
+          index: 1,
+          version: 1,
+        }),
+      },
+    });
+    expect(await engine.start('welcome', { once: true })).toBe(false);
+    expect(engine.getSnapshot().status).toBe('idle');
+    expect(await engine.start('welcome')).toBe(true);
+    expect((await shown(engine)).index).toBe(0);
+  });
+
+  it('saves a skip and keeps progress on stop', async () => {
+    const { engine, storage, events } = setup();
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    await shown(engine);
+    engine.stop();
+    await settle();
+    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toMatchObject({
+      status: 'active',
+      index: 1,
+    });
+    await engine.start('welcome');
+    await shown(engine);
+    engine.skip();
+    await settle();
+    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toMatchObject({
+      status: 'skip',
+      index: 1,
+    });
+    expect(
+      events
+        .filter((event) => event.type === 'end')
+        .map((event) => event.type === 'end' && event.reason)
+    ).toEqual(['stop', 'skip']);
+  });
+
+  it('ends with an error when before rejects', async () => {
+    const failure = new Error('sheet');
+    const { engine, events } = setup({
+      tours: [
+        {
+          id: 'sheet',
+          version: 1,
+          steps: [
+            {
+              id: 'open',
+              title: 'Open',
+              before: () => Promise.reject(failure),
+            },
+          ],
+        },
+      ],
+    });
+    await engine.start('sheet');
+    await settle();
+    expect(engine.getSnapshot().status).toBe('idle');
+    expect(events.at(-1)).toEqual({
+      type: 'end',
+      tour: 'sheet',
+      step: 'open',
+      index: 0,
+      reason: 'error',
+      error: failure,
+    });
+  });
+
+  it('aborts the previous step when the user moves on during before', async () => {
+    const seen: AbortSignal[] = [];
+    const { engine } = setup({
+      tours: [
+        {
+          id: 'slow',
+          version: 1,
+          steps: [
+            {
+              id: 'a',
+              title: 'A',
+              before: (signal) => {
+                seen.push(signal);
+                return new Promise(() => {});
+              },
+            },
+            { id: 'b', title: 'B' },
+          ],
+        },
+      ],
+    });
+    await engine.start('slow');
+    await settle();
+    engine.skip();
+    expect(seen[0]?.aborted).toBe(true);
+  });
+
+  it('moves on from a press step once, even when navigation also reports it', async () => {
+    const { engine, navigation } = setup({
+      tours: [
+        {
+          id: 'press',
+          version: 1,
+          steps: [
+            { id: 'tap', screen: 'Home', title: 'Tap', advance: 'press' },
+            { id: 'details', screen: 'Details', title: 'Details' },
+            { id: 'last', title: 'Last' },
+          ],
+        },
+      ],
+    });
+    await engine.start('press');
+    await shown(engine);
+    navigation.navigate('Details');
+    engine.advanceFrom(0);
+    expect((await shown(engine)).index).toBe(1);
+  });
+
+  it('moves on when a condition becomes true', async () => {
+    const flag = { open: false };
+    const { engine } = setup({
+      tours: [
+        {
+          id: 'wait',
+          version: 1,
+          steps: [
+            { id: 'open', title: 'Open it', advance: () => flag.open },
+            { id: 'done', title: 'Done' },
+          ],
+        },
+      ],
+    });
+    await engine.start('wait');
+    await shown(engine);
+    flag.open = true;
+    expect((await shown(engine)).index).toBe(1);
+  });
+
+  it('stops when the step screen never becomes focused', async () => {
+    const { engine, events, navigation } = setup({
+      tours: [
+        {
+          id: 'away',
+          version: 1,
+          steps: [{ id: 'a', screen: 'Ghost', title: 'A' }],
+        },
+      ],
+    });
+    navigation.navigate = () => {};
+    await engine.start('away');
+    await settle();
+    expect(engine.getSnapshot().status).toBe('idle');
+    expect(events.at(-1)).toMatchObject({ type: 'end', reason: 'stop' });
+    expect(TIMEOUT).toBeGreaterThan(0);
+  });
+});
