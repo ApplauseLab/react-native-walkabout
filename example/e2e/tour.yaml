@@ -1,0 +1,45 @@
+# The example tour end to end: tabs, a list, a press step, a pushed screen,
+# a bottom sheet and a native modal. Run with: maestro test example/e2e
+# While a step is shown the app is hidden from screen readers, so assertions
+# only target the tooltip.
+appId: walkabout.example
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: start-tour
+- assertVisible: Welcome to Walkabout
+- tapOn:
+    id: walkabout-next
+- assertVisible: A round highlight for a round button.
+- tapOn:
+    id: walkabout-next
+- assertVisible: The tour switched tabs and scrolled this row into view.
+- tapOn:
+    id: walkabout-next
+- assertVisible: Press the button to open the details screen.
+- assertNotVisible:
+    id: walkabout-next
+- tapOn:
+    id: open-details
+- assertVisible: Back from here returns to the Home tab.
+- tapOn:
+    id: walkabout-back
+- assertVisible: Press the button to open the details screen.
+- tapOn:
+    id: open-details
+- assertVisible: Back from here returns to the Home tab.
+- tapOn:
+    id: walkabout-next
+- assertVisible: The step opened the sheet before highlighting it.
+- tapOn:
+    id: walkabout-next
+- assertVisible: WalkaboutHost draws the tour above the modal.
+- tapOn:
+    id: walkabout-next
+- assertVisible: That is the tour
+- tapOn:
+    id: walkabout-next
+- assertNotVisible: That is the tour
+- assertVisible:
+    id: start-tour
