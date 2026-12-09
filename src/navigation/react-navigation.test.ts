@@ -102,6 +102,7 @@ describe('reactNavigation', () => {
 
   it('does nothing before the container is ready', () => {
     const { navigation, calls } = setup(false);
+    expect(navigation.ready?.()).toBe(false);
     navigation.navigate('Details');
     expect(calls).toEqual([]);
     expect(navigation.focused('Details')).toBe(false);

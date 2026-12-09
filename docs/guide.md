@@ -62,8 +62,14 @@ If the user leaves a step's screen another way, the step waits for the screen
 to come back. If the screen never comes back within four seconds, the tour
 stops and keeps its progress.
 
+A tour started at launch may run before the first navigator renders. The
+tour waits up to 30 seconds for navigation to be ready before its four second
+wait for the screen begins, so starting a tour from the root of the app is
+safe.
+
 Other navigation libraries need an object with `navigate`, `focused` and
-`subscribe`; see `WalkaboutNavigation` in the [API](./api.md).
+`subscribe`, and optionally `ready`; see `WalkaboutNavigation` in the
+[API](./api.md).
 
 ## Lists
 

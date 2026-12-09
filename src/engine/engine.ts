@@ -33,6 +33,8 @@ export type Platform = {
 
 /** How long a step waits for its screen and its target. */
 export const TIMEOUT = 4000;
+/** How long a tour started at launch waits for navigation to be ready. */
+export const READY_TIMEOUT = 30000;
 const POLL = 100;
 const FOLLOW = 250;
 const IDLE: Phase = { status: 'idle' };
@@ -129,6 +131,17 @@ export class Engine {
     const step = stepAt(tour, index);
     this.#set({ status: 'moving', tour, index });
     const navigation = this.#platform.navigation();
+    // A tour started at launch can run before the first navigator renders.
+    // That wait does not count towards the step's own timeout.
+    const ready = navigation?.ready;
+    if (step.screen && ready && !ready()) {
+      const settled = await this.#until(ready, signal, READY_TIMEOUT);
+      if (signal.aborted) return;
+      if (!settled) {
+        this.#end('stop');
+        return;
+      }
+    }
     if (step.screen && navigation && !navigation.focused(step.screen)) {
       navigation.navigate(step.screen);
     }
@@ -241,8 +254,12 @@ export class Engine {
     return this.#locate(target, signal, deadline, rect, revealed);
   }
 
-  async #until(check: () => boolean, signal: AbortSignal): Promise<boolean> {
-    const deadline = this.#platform.now() + TIMEOUT;
+  async #until(
+    check: () => boolean,
+    signal: AbortSignal,
+    timeout = TIMEOUT
+  ): Promise<boolean> {
+    const deadline = this.#platform.now() + timeout;
     while (!signal.aborted && this.#platform.now() < deadline) {
       if (check()) return true;
       await this.#platform.frame();

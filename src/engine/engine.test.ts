@@ -45,9 +45,15 @@ function setup(
     },
   };
   const platform: Platform = {
-    frame: async () => {
-      clock.now += 16;
-    },
+    // Frames yield to the event loop like real ones, so a test can change
+    // state between them.
+    frame: () =>
+      new Promise((resolve) =>
+        setImmediate(() => {
+          clock.now += 16;
+          resolve();
+        })
+      ),
     // A real timer, so a condition that stays false does not starve the test.
     wait: (ms) =>
       new Promise((resolve) =>
@@ -78,12 +84,26 @@ function setup(
 const settle = () =>
   new Promise<void>((resolve) => setImmediate(() => resolve()));
 
+/** Runs simulated frames until the engine shows a step or goes idle. */
 async function shown(engine: Engine) {
   await settle();
+  for (
+    let tick = 0;
+    engine.getSnapshot().status === 'moving' && tick < 5000;
+    tick++
+  ) {
+    await settle();
+  }
   const phase = engine.getSnapshot();
   if (phase.status !== 'shown')
     throw new Error(`Expected a shown step, got ${phase.status}`);
   return phase;
+}
+
+/** Runs simulated frames until the check passes. */
+async function eventually(check: () => boolean) {
+  for (let tick = 0; !check() && tick < 5000; tick++) await settle();
+  expect(check()).toBe(true);
 }
 
 describe('Engine', () => {
@@ -354,6 +374,46 @@ describe('Engine', () => {
     expect((await shown(engine)).index).toBe(1);
   });
 
+  it('waits for navigation to be ready before its screen timeout starts', async () => {
+    const { engine, route, navigation } = setup({
+      tours: [
+        {
+          id: 'late',
+          version: 1,
+          steps: [{ id: 'a', screen: 'List', title: 'A' }],
+        },
+      ],
+    });
+    const state = { ready: false };
+    navigation.ready = () => state.ready;
+    const navigate = navigation.navigate;
+    navigation.navigate = (screen) => {
+      if (state.ready) navigate(screen);
+    };
+    await engine.start('late');
+    await settle();
+    expect(engine.getSnapshot().status).toBe('moving');
+    state.ready = true;
+    expect((await shown(engine)).index).toBe(0);
+    expect(route.current).toBe('List');
+  });
+
+  it('stops when navigation is never ready', async () => {
+    const { engine, events, navigation } = setup({
+      tours: [
+        {
+          id: 'never',
+          version: 1,
+          steps: [{ id: 'a', screen: 'List', title: 'A' }],
+        },
+      ],
+    });
+    navigation.ready = () => false;
+    await engine.start('never');
+    await eventually(() => engine.getSnapshot().status === 'idle');
+    expect(events.at(-1)).toMatchObject({ type: 'end', reason: 'stop' });
+  });
+
   it('stops when the step screen never becomes focused', async () => {
     const { engine, events, navigation } = setup({
       tours: [
@@ -366,8 +426,7 @@ describe('Engine', () => {
     });
     navigation.navigate = () => {};
     await engine.start('away');
-    await settle();
-    expect(engine.getSnapshot().status).toBe('idle');
+    await eventually(() => engine.getSnapshot().status === 'idle');
     expect(events.at(-1)).toMatchObject({ type: 'end', reason: 'stop' });
     expect(TIMEOUT).toBeGreaterThan(0);
   });
