@@ -123,5 +123,7 @@ type WalkaboutLabels = {
 
 ### `reactNavigation(ref)`
 
-Returns a `WalkaboutNavigation` for a React Navigation 6 or 7 container ref
-(`createNavigationContainerRef()` or `useNavigationContainerRef()`).
+Returns a `WalkaboutNavigation` for React Navigation 6 or 7. `ref` is the
+container ref (`createNavigationContainerRef()`, `useNavigationContainerRef()`)
+or a ref object holding one (`createRef()`, `useRef()`). A ref object is read
+on every call, so a container that mounts late or remounts keeps working.
