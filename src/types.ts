@@ -15,6 +15,11 @@ export type Step = {
   id: string;
   /** Id passed to `useWalkaboutTarget`. Leave it out for a centred step. */
   target?: string;
+  /**
+   * Skip this step when its target does not appear within a second, instead
+   * of showing it centred. For controls only some users have.
+   */
+  optional?: boolean;
   /** Screen the step is on. The tour navigates there before showing it. */
   screen?: Screen;
   title: string;

@@ -199,6 +199,79 @@ describe('Engine', () => {
     expect(waits.slice(seen, seen + 2)).toEqual([250, 500]);
   });
 
+  describe('optional steps', () => {
+    const optional: Tour = {
+      id: 'optional',
+      version: 1,
+      steps: [
+        { id: 'a', title: 'A' },
+        { id: 'gone', target: 'gone', title: 'Gone', optional: true },
+        { id: 'fab', target: 'fab', title: 'Fab' },
+        { id: 'tail', target: 'gone', title: 'Tail', optional: true },
+      ],
+    };
+
+    it('skips a missing optional step going forward, and reports it', async () => {
+      const { engine, events } = setup({ tours: [optional] });
+      await engine.start('optional');
+      await shown(engine);
+      engine.next();
+      expect((await shown(engine)).index).toBe(2);
+      expect(events).toContainEqual({
+        type: 'missing',
+        tour: 'optional',
+        step: 'gone',
+        index: 1,
+      });
+    });
+
+    it('skips it going back too', async () => {
+      const { engine } = setup({ tours: [optional] });
+      await engine.start('optional');
+      await shown(engine);
+      engine.next();
+      await shown(engine);
+      engine.back();
+      expect((await shown(engine)).index).toBe(0);
+    });
+
+    it('completes the tour when the missing optional step is the last', async () => {
+      const { engine, events } = setup({ tours: [optional] });
+      await engine.start('optional');
+      await shown(engine);
+      engine.next();
+      await shown(engine);
+      engine.next();
+      await eventually(() => engine.getSnapshot().status === 'idle');
+      expect(events.at(-1)).toMatchObject({
+        type: 'end',
+        reason: 'complete',
+        step: 'tail',
+      });
+    });
+
+    it('skips a missing optional first step in either direction', async () => {
+      const first: Tour = {
+        id: 'first',
+        version: 1,
+        steps: [
+          { id: 'gone', target: 'gone', title: 'Gone', optional: true },
+          { id: 'a', title: 'A' },
+          { id: 'b', title: 'B' },
+        ],
+      };
+      const { engine } = setup({ tours: [first] });
+      await engine.start('first');
+      expect((await shown(engine)).index).toBe(1);
+      engine.back();
+      expect((await shown(engine)).index).toBe(1);
+      engine.next();
+      expect((await shown(engine)).index).toBe(2);
+      engine.back();
+      expect((await shown(engine)).index).toBe(1);
+    });
+  });
+
   it('shows the step without a highlight when the target never appears', async () => {
     const { engine, events } = setup();
     await engine.start('welcome');

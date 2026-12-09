@@ -95,6 +95,22 @@ Other navigation libraries need an object with `navigate`, `focused` and
 `subscribe`, and optionally `ready`; see `WalkaboutNavigation` in the
 [API](./api.md).
 
+## Steps only some users have
+
+Mark a step `optional` when its control may not be there: a card the user
+removed from Home, a feature only some accounts have. If its target does not
+appear within a second, the step is skipped in the direction the user is
+moving, and a `missing` event is still reported. Without `optional`, a
+missing target is waited for four seconds and the step is shown centred.
+
+```ts
+{ id: 'journal', target: 'quick-journal', title: 'Log how you feel', optional: true }
+```
+
+The built-in progress label counts every step, skipped or not. Build the
+steps for each user (the provider reads `tours` on every `start`) when the
+count should match exactly.
+
 ## Lists
 
 Pass the list's ref so the tour can scroll a target into view:
