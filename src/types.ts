@@ -46,26 +46,18 @@ export type Tour = { id: string; version: number; steps: readonly Step[] };
  */
 export type EndReason = 'complete' | 'skip' | 'stop' | 'error';
 
+/** Fields every event has: the tour, and the step it is on. */
+export type WalkaboutEventBase = { tour: string; step: string; index: number };
+
 /** Everything a tour reports, for analytics. */
-export type WalkaboutEvent =
-  | { type: 'start'; tour: string; index: number; resumed: boolean }
-  | { type: 'step'; tour: string; step: string; index: number }
-  | { type: 'missing'; tour: string; step: string; index: number }
-  | {
-      type: 'end';
-      tour: string;
-      step: string;
-      index: number;
-      reason: Exclude<EndReason, 'error'>;
-    }
-  | {
-      type: 'end';
-      tour: string;
-      step: string;
-      index: number;
-      reason: 'error';
-      error: unknown;
-    };
+export type WalkaboutEvent = WalkaboutEventBase &
+  (
+    | { type: 'start'; resumed: boolean }
+    | { type: 'step' }
+    | { type: 'missing' }
+    | { type: 'end'; reason: Exclude<EndReason, 'error'> }
+    | { type: 'end'; reason: 'error'; error: unknown }
+  );
 
 /** Where progress is saved. Sync or async, e.g. MMKV, AsyncStorage or a server. */
 export type WalkaboutStorage = {
