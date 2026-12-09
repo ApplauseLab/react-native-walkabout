@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
-  ReduceMotion,
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
@@ -22,12 +21,10 @@ import {
 import type { Rect, Step } from '../types';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-const MOTION = {
-  duration: 280,
-  easing: Easing.out(Easing.cubic),
-  reduceMotion: ReduceMotion.System,
-};
-const FADE = { duration: 180, reduceMotion: ReduceMotion.System };
+// Reanimated follows the system reduce-motion setting by default, so these
+// become instant when it is on.
+const MOTION = { duration: 280, easing: Easing.out(Easing.cubic) };
+const FADE = { duration: 180 };
 const MAX_WIDTH = 360;
 
 export type Active = Exclude<Phase, { status: 'idle' }>;
