@@ -33,6 +33,8 @@ export type Platform = {
 
 /** How long a step waits for its screen and its target. */
 export const TIMEOUT = 4000;
+/** How long an optional step waits for its target before it is skipped. */
+export const OPTIONAL_TIMEOUT = 1000;
 /** How long a tour started at launch waits for navigation to be ready. */
 export const READY_TIMEOUT = 30000;
 const POLL = 100;
@@ -88,7 +90,7 @@ export class Engine {
     });
     this.#unsubscribe =
       this.#platform.navigation()?.subscribe(this.#navigated) ?? null;
-    this.#go(tour, index);
+    this.#go(tour, index, 1);
     return true;
   };
 
@@ -99,13 +101,13 @@ export class Engine {
       this.#end('complete');
       return;
     }
-    this.#go(phase.tour, phase.index + 1);
+    this.#go(phase.tour, phase.index + 1, 1);
   };
 
   back = (): void => {
     const phase = this.#phase;
     if (phase.status === 'idle' || phase.index === 0) return;
-    this.#go(phase.tour, phase.index - 1);
+    this.#go(phase.tour, phase.index - 1, -1);
   };
 
   skip = (): void => this.#end('skip');
@@ -134,7 +136,8 @@ export class Engine {
     this.#set(IDLE);
   }
 
-  async #go(tour: Tour, index: number): Promise<void> {
+  /** Shows a step. `direction` is where to look when an optional step is missing. */
+  async #go(tour: Tour, index: number, direction: 1 | -1): Promise<void> {
     const signal = this.#begin();
     const step = stepAt(tour, index);
     this.#set({ status: 'moving', tour, index });
@@ -165,7 +168,7 @@ export class Engine {
       this.#end('error', failure.error);
       return;
     }
-    await this.#place(tour, index, signal);
+    await this.#place(tour, index, signal, direction);
   }
 
   /** Shows the current step again without running `before`. */
@@ -187,13 +190,19 @@ export class Engine {
     return arrived;
   }
 
-  async #place(tour: Tour, index: number, signal: AbortSignal): Promise<void> {
+  async #place(
+    tour: Tour,
+    index: number,
+    signal: AbortSignal,
+    direction: 1 | -1 = 1
+  ): Promise<void> {
     const step = stepAt(tour, index);
+    const wait = step.optional ? OPTIONAL_TIMEOUT : TIMEOUT;
     const rect = step.target
       ? await this.#locate(
           step.target,
           signal,
-          this.#platform.now() + TIMEOUT,
+          this.#platform.now() + wait,
           null,
           false
         )
@@ -206,6 +215,10 @@ export class Engine {
         step: step.id,
         index,
       });
+      if (step.optional) {
+        this.#pass(tour, index, direction);
+        return;
+      }
     }
     this.#set({ status: 'shown', tour, index, rect });
     save(this.#platform.storage(), tour, { status: 'active', index });
@@ -213,6 +226,23 @@ export class Engine {
     const advance = step.advance;
     if (typeof advance === 'function') this.#watch(advance, index, signal);
     if (step.target) this.#follow(step.target, index, signal);
+  }
+
+  /**
+   * Moves past a missing optional step. Past the last step the tour completes;
+   * before the first, it turns forward instead.
+   */
+  #pass(tour: Tour, index: number, direction: 1 | -1): void {
+    const target = index + direction;
+    if (target >= tour.steps.length) {
+      this.#end('complete');
+      return;
+    }
+    if (target < 0) {
+      this.#go(tour, index + 1, 1);
+      return;
+    }
+    this.#go(tour, target, direction);
   }
 
   /**

@@ -48,6 +48,7 @@ type Tour = { id: string; version: number; steps: readonly Step[] };
 type Step = {
   id: string;
   target?: string;
+  optional?: boolean;
   screen?: string | { name: string; params?: object };
   title: string;
   body?: string;
