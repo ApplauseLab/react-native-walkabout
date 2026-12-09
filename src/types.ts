@@ -30,6 +30,11 @@ export type Step = {
    */
   advance?: 'button' | 'press' | (() => boolean);
   /**
+   * A main button that ends the tour as completed and then runs `onPress`,
+   * for example to open the next feature or start another tour.
+   */
+  action?: { label: string; onPress(): void };
+  /**
    * Runs once the step's screen is focused and before its target is looked
    * up, for example to open a sheet. The signal is aborted when the tour moves
    * elsewhere first. A rejection ends the tour.
@@ -55,6 +60,7 @@ export type WalkaboutEvent = WalkaboutEventBase &
     | { type: 'start'; resumed: boolean }
     | { type: 'step' }
     | { type: 'missing' }
+    | { type: 'action' }
     | { type: 'end'; reason: Exclude<EndReason, 'error'> }
     | { type: 'end'; reason: 'error'; error: unknown }
   );
@@ -88,6 +94,8 @@ export type TooltipProps = {
   next(): void;
   back(): void;
   skip(): void;
+  /** Runs the step's `action`. */
+  act(): void;
 };
 
 /** Colours and sizes of the built-in overlay and tooltip. */

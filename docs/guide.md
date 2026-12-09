@@ -150,6 +150,23 @@ A function is checked every 100 ms and moves on when it returns true:
 
 Neither kind shows a Next button; Back and Skip stay available.
 
+## Ending with a next step
+
+Give a step an `action` to offer the obvious next move. The built-in tooltip
+shows it as a full-width main button; Next or Done stays as a plain button.
+Pressing it ends the tour as completed, emits an `action` event, then runs
+`onPress`, so it can navigate or start another tour:
+
+```ts
+{
+  id: 'done',
+  title: 'You are set',
+  action: { label: 'Next: your data', onPress: () => start('your-data') },
+}
+```
+
+A custom tooltip receives `act()` to run it.
+
 ## Saving progress
 
 Pass a storage with `get` and `set`, synchronous or asynchronous:
@@ -177,12 +194,13 @@ reported in development and never block the tour.
 `onEvent` receives every event. Each has `tour`, `step` and `index`, so one
 analytics call can handle them all:
 
-| Event     | When                                                               |
-| --------- | ------------------------------------------------------------------ |
-| `start`   | A tour starts. `resumed` is true when saved progress was used.     |
-| `step`    | A step is shown.                                                   |
-| `missing` | A step's target never appeared; the step is shown centred instead. |
-| `end`     | The tour ended. `reason` is `complete`, `skip`, `stop` or `error`. |
+| Event     | When                                                                                 |
+| --------- | ------------------------------------------------------------------------------------ |
+| `start`   | A tour starts. `resumed` is true when saved progress was used.                       |
+| `step`    | A step is shown.                                                                     |
+| `missing` | A step's target never appeared; the step is shown centred, or skipped if `optional`. |
+| `action`  | The user pressed a step's `action`. An `end` with `complete` follows.                |
+| `end`     | The tour ended. `reason` is `complete`, `skip`, `stop` or `error`.                   |
 
 `stop` and `error` keep progress, so the next start resumes.
 

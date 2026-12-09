@@ -18,6 +18,7 @@ export function Tooltip({
   next,
   back,
   skip,
+  act,
 }: TooltipProps) {
   const look = useContext(LookContext);
   const title = useRef<HostInstance>(null);
@@ -92,11 +93,21 @@ export function Tooltip({
               onPress={next}
               theme={theme}
               testID="walkabout-next"
-              primary
+              primary={!step.action}
             />
           ) : null}
         </View>
       </View>
+      {step.action ? (
+        <Action
+          label={step.action.label}
+          onPress={act}
+          theme={theme}
+          testID="walkabout-action"
+          primary
+          wide
+        />
+      ) : null}
     </View>
   );
 }
@@ -107,12 +118,14 @@ function Action({
   theme,
   testID,
   primary = false,
+  wide = false,
 }: {
   label: string;
   onPress: () => void;
   theme: WalkaboutTheme;
   testID: string;
   primary?: boolean;
+  wide?: boolean;
 }) {
   return (
     <Pressable
@@ -122,6 +135,7 @@ function Action({
       hitSlop={6}
       style={({ pressed }) => [
         styles.action,
+        wide && styles.wide,
         primary && { backgroundColor: theme.accent },
         pressed && styles.pressed,
       ]}
@@ -164,6 +178,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  wide: { alignSelf: 'stretch', marginTop: 12 },
   label: { fontSize: 15 },
   pressed: { opacity: 0.7 },
 });
