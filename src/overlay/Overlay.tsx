@@ -273,6 +273,7 @@ function Placed({
         next={core.engine.next}
         back={core.engine.back}
         skip={core.engine.skip}
+        act={core.engine.act}
       />
     </Animated.View>
   );

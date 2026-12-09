@@ -55,6 +55,7 @@ type Step = {
   placement?: 'top' | 'bottom' | 'auto';
   shape?: 'rounded' | 'circle' | 'pill';
   advance?: 'button' | 'press' | (() => boolean);
+  action?: { label: string; onPress(): void };
   before?: (signal: AbortSignal) => void | Promise<void>;
 };
 
@@ -66,6 +67,7 @@ type WalkaboutEvent = WalkaboutEventBase &
     | { type: 'start'; resumed: boolean }
     | { type: 'step' }
     | { type: 'missing' }
+    | { type: 'action' }
     | { type: 'end'; reason: 'complete' | 'skip' | 'stop' }
     | { type: 'end'; reason: 'error'; error: unknown }
   );
@@ -91,6 +93,7 @@ type TooltipProps = {
   next(): void;
   back(): void;
   skip(): void;
+  act(): void;
 };
 
 type WalkaboutTheme = {

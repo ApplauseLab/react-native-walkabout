@@ -112,6 +112,25 @@ export class Engine {
 
   skip = (): void => this.#end('skip');
 
+  /**
+   * Runs the shown step's `action`: ends the tour as completed first, so the
+   * action can navigate or start another tour without the old one following.
+   */
+  act = (): void => {
+    const phase = this.#phase;
+    if (phase.status !== 'shown') return;
+    const step = stepAt(phase.tour, phase.index);
+    if (!step.action) return;
+    this.#platform.emit({
+      type: 'action',
+      tour: phase.tour.id,
+      step: step.id,
+      index: phase.index,
+    });
+    this.#end('complete');
+    step.action.onPress();
+  };
+
   stop = (): void => this.#end('stop');
 
   /** Moves on from a step the user acted on, once, even if several signals report it. */

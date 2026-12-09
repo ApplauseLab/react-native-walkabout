@@ -251,6 +251,40 @@ describe('WalkaboutProvider', () => {
     expect(screen.queryByTestId('walkabout-ring')).toBeNull();
   });
 
+  it('runs a step action after ending the tour as completed', async () => {
+    const order: string[] = [];
+    const finale = defineTour({
+      id: 'welcome',
+      version: 1,
+      steps: [
+        {
+          id: 'last',
+          title: 'All set',
+          action: {
+            label: 'Create my routine',
+            onPress: () => order.push(`action, tour ${order.length}`),
+          },
+        },
+      ],
+    });
+    const { events } = setup({ tours: [finale] });
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('All set');
+    expect(screen.getByTestId('walkabout-next')).toHaveTextContent('Done');
+    fireEvent.press(screen.getByText('Create my routine'));
+    await waitFor(() =>
+      expect(screen.queryByText('All set')).not.toBeOnTheScreen()
+    );
+    expect(order).toEqual(['action, tour 0']);
+    expect(events.map((event) => event.type)).toEqual([
+      'start',
+      'step',
+      'action',
+      'end',
+    ]);
+    expect(events.at(-1)).toMatchObject({ reason: 'complete' });
+  });
+
   it('renders a custom tooltip', async () => {
     setup({
       tooltip: ({ step, next }) => (
