@@ -70,6 +70,10 @@ function Layer({
   const blocking =
     active &&
     (phase.status === 'moving' || !step?.advance || step.advance === 'button');
+  // Only a shown press step needs to see touches; otherwise the app's touches
+  // never reach tour code.
+  const listening =
+    active && phase.status === 'shown' && step?.advance === 'press';
 
   useLayoutEffect(
     () => hosts.add(key, root, () => view.current),
@@ -114,10 +118,14 @@ function Layer({
       collapsable={false}
       testID={root ? 'walkabout-root' : 'walkabout-host'}
       onLayout={measure}
-      onTouchStart={(event) => {
-        touch.current = point(event);
-      }}
-      onTouchEnd={ended}
+      {...(listening
+        ? {
+            onTouchStart: (event: GestureResponderEvent) => {
+              touch.current = point(event);
+            },
+            onTouchEnd: ended,
+          }
+        : null)}
     >
       <View
         style={styles.fill}
