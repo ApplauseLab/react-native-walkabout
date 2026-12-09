@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import type { Core, Look } from '../context';
+import { Tooltip } from './Tooltip';
 import type { Phase } from '../engine/engine';
 import {
   backdropPath,
@@ -26,6 +27,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const MOTION = { duration: 280, easing: Easing.out(Easing.cubic) };
 const FADE = { duration: 180 };
 const MAX_WIDTH = 360;
+const CARET = 14;
 
 export type Active = Exclude<Phase, { status: 'idle' }>;
 
@@ -202,7 +204,9 @@ function Placed({
 
   const point = measured
     ? place(cut, measured, area, step.placement ?? 'auto')
-    : { x: area.x, y: area.y };
+    : null;
+  // Only the built-in card has a known shape and colour to grow a caret from.
+  const caret = point?.side && Component === Tooltip ? point : null;
   const onLayout = (event: LayoutChangeEvent) => {
     const layout = event.nativeEvent.layout;
     // onLayout also fires when the tooltip moves; only a new size matters.
@@ -218,8 +222,27 @@ function Placed({
   return (
     <Animated.View
       onLayout={onLayout}
-      style={[styles.tooltip, { width, left: point.x, top: point.y }, fade]}
+      style={[
+        styles.tooltip,
+        { width, left: point?.x ?? area.x, top: point?.y ?? area.y },
+        fade,
+      ]}
     >
+      {caret ? (
+        <View
+          testID="walkabout-caret"
+          style={[
+            styles.caret,
+            {
+              backgroundColor: look.theme.surface,
+              left: caret.caret - CARET / 2,
+            },
+            caret.side === 'bottom'
+              ? { top: -CARET / 2 }
+              : { bottom: -CARET / 2 },
+          ]}
+        />
+      ) : null}
       <Component
         step={step}
         index={index}
@@ -235,4 +258,12 @@ function Placed({
 const styles = StyleSheet.create({
   band: { position: 'absolute' },
   tooltip: { position: 'absolute' },
+  // A square turned 45 degrees; the card covers its inner half.
+  caret: {
+    position: 'absolute',
+    width: CARET,
+    height: CARET,
+    borderRadius: 2,
+    transform: [{ rotate: '45deg' }],
+  },
 });

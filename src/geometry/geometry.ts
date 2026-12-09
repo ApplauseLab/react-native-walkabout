@@ -63,16 +63,28 @@ export function backdropPath(size: Size, cut: Hole): string {
   );
 }
 
+/** Where the tooltip goes, and where its caret points from, if anywhere. */
+export type Placement = Point & {
+  /** The tooltip's side of the hole, or null when it has no caret. */
+  side: 'top' | 'bottom' | null;
+  /** The caret's horizontal centre, from the tooltip's left edge. */
+  caret: number;
+};
+
+/** Keeps the caret clear of the tooltip's rounded corners. */
+const CARET_INSET = 24;
+
 /**
  * Where the tooltip goes: below or above the hole, whichever is asked for and
- * fits, else the roomier side; centred when there is no hole. Always inside bounds.
+ * fits, else the roomier side; centred when there is no hole. Always inside
+ * the area. The caret is dropped when the tooltip had to overlap the hole.
  */
 export function place(
   cut: Rect | null,
   size: Size,
   area: Rect,
   placement: NonNullable<Step['placement']>
-): Point {
+): Placement {
   const left = clamp(
     cut
       ? cut.x + cut.width / 2 - size.width / 2
@@ -81,7 +93,12 @@ export function place(
     area.x + area.width - size.width
   );
   if (!cut) {
-    return { x: left, y: area.y + (area.height - size.height) / 2 };
+    return {
+      x: left,
+      y: area.y + (area.height - size.height) / 2,
+      side: null,
+      caret: 0,
+    };
   }
   const above = cut.y - area.y - GAP;
   const below = area.y + area.height - (cut.y + cut.height) - GAP;
@@ -99,11 +116,22 @@ export function place(
             : below >= above
               ? 'bottom'
               : 'top';
-  const top =
-    side === 'bottom' ? cut.y + cut.height + GAP : cut.y - GAP - size.height;
+  const top = clamp(
+    side === 'bottom' ? cut.y + cut.height + GAP : cut.y - GAP - size.height,
+    area.y,
+    area.y + area.height - size.height
+  );
+  const clear =
+    side === 'bottom' ? top >= cut.y + cut.height : top + size.height <= cut.y;
   return {
     x: left,
-    y: clamp(top, area.y, area.y + area.height - size.height),
+    y: top,
+    side: clear ? side : null,
+    caret: clamp(
+      cut.x + cut.width / 2 - left,
+      CARET_INSET,
+      size.width - CARET_INSET
+    ),
   };
 }
 
