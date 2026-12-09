@@ -30,7 +30,7 @@ export function Tooltip({
 
   if (!look) return null;
   const { theme, labels } = look;
-  const font = theme.fontFamily ? { fontFamily: theme.fontFamily } : null;
+  const fonts = theme.fonts;
   const manual = step.advance === undefined || step.advance === 'button';
   const last = index === count - 1;
 
@@ -44,17 +44,29 @@ export function Tooltip({
       <Text
         ref={title}
         accessibilityRole="header"
-        style={[styles.title, font, { color: theme.text }]}
+        style={[styles.title, face(fonts?.title), { color: theme.text }]}
       >
         {step.title}
       </Text>
       {step.body ? (
-        <Text style={[styles.body, font, { color: theme.muted }]}>
+        <Text
+          style={[
+            styles.body,
+            face(fonts?.body, false),
+            { color: theme.muted },
+          ]}
+        >
           {step.body}
         </Text>
       ) : null}
       <View style={styles.row}>
-        <Text style={[styles.progress, font, { color: theme.muted }]}>
+        <Text
+          style={[
+            styles.progress,
+            face(fonts?.body, false),
+            { color: theme.muted },
+          ]}
+        >
           {labels.progress(index, count)}
         </Text>
         <View style={styles.actions}>
@@ -117,7 +129,7 @@ function Action({
       <Text
         style={[
           styles.label,
-          theme.fontFamily ? { fontFamily: theme.fontFamily } : null,
+          face(theme.fonts?.button),
           { color: primary ? theme.onAccent : theme.muted },
         ]}
       >
@@ -127,9 +139,19 @@ function Action({
   );
 }
 
+/**
+ * A given family is used as is; without one, the system font is made
+ * semibold where `semibold` asks for it. Body text passes no weight.
+ */
+function face(family: string | undefined, semibold = true) {
+  if (family) return { fontFamily: family };
+  return semibold ? styles.semibold : null;
+}
+
 const styles = StyleSheet.create({
+  semibold: { fontWeight: '600' },
   card: { padding: 16, gap: 6 },
-  title: { fontSize: 17, fontWeight: '600' },
+  title: { fontSize: 17 },
   body: { fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   progress: { fontSize: 13, flex: 1 },
@@ -142,6 +164,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  label: { fontSize: 15, fontWeight: '600' },
+  label: { fontSize: 15 },
   pressed: { opacity: 0.7 },
 });

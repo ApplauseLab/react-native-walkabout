@@ -195,7 +195,11 @@ analytics call can handle them all:
     surface: '#141933',
     text: '#FFFFFF',
     accent: '#4764FF',
-    fontFamily: 'Manrope',
+    fonts: {
+      title: 'Manrope-SemiBold',
+      body: 'Manrope-Regular',
+      button: 'Manrope-SemiBold',
+    },
   }}
   labels={{
     next: 'Continue',
@@ -203,6 +207,10 @@ analytics call can handle them all:
   }}
 />
 ```
+
+Fonts are used as given. On Android each weight is its own family name (the
+font file's name), so pass the bold face for the title and buttons rather
+than relying on `fontWeight`.
 
 Or replace the tooltip entirely with `tooltip={MyTooltip}`; it receives
 `TooltipProps`. A custom tooltip should move screen-reader focus to its title

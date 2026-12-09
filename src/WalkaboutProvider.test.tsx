@@ -14,6 +14,7 @@ import {
   type TooltipProps,
   type Tour,
   type WalkaboutEvent,
+  type WalkaboutTheme,
 } from './index';
 
 const tour = defineTour({
@@ -71,6 +72,7 @@ function setup(
   props: {
     tours?: Tour[];
     tooltip?: (props: TooltipProps) => React.ReactNode;
+    theme?: Partial<WalkaboutTheme>;
   } = {}
 ) {
   const events: WalkaboutEvent[] = [];
@@ -79,6 +81,7 @@ function setup(
       tours={props.tours ?? [tour, press]}
       onEvent={(event) => events.push(event)}
       {...(props.tooltip ? { tooltip: props.tooltip } : {})}
+      {...(props.theme ? { theme: props.theme } : {})}
     >
       <Screen />
     </WalkaboutProvider>
@@ -183,6 +186,39 @@ describe('WalkaboutProvider', () => {
       () => new Promise<void>((resolve) => setTimeout(() => resolve(), 20))
     );
     expect(screen.getByText('Tap it')).toBeOnTheScreen();
+  });
+
+  it('uses the system font with semibold titles by default', async () => {
+    setup();
+    fireEvent.press(screen.getByTestId('start'));
+    expect(await screen.findByText('Welcome')).toHaveStyle({
+      fontWeight: '600',
+    });
+    expect(screen.getByText('A short tour.')).not.toHaveStyle({
+      fontWeight: '600',
+    });
+  });
+
+  it('uses given fonts as they are', async () => {
+    setup({
+      theme: {
+        fonts: {
+          title: 'Brand-Bold',
+          body: 'Brand-Regular',
+          button: 'Brand-Medium',
+        },
+      },
+    });
+    fireEvent.press(screen.getByTestId('start'));
+    const title = await screen.findByText('Welcome');
+    expect(title).toHaveStyle({ fontFamily: 'Brand-Bold' });
+    expect(title).not.toHaveStyle({ fontWeight: '600' });
+    expect(screen.getByText('A short tour.')).toHaveStyle({
+      fontFamily: 'Brand-Regular',
+    });
+    expect(screen.getByText('Next')).toHaveStyle({
+      fontFamily: 'Brand-Medium',
+    });
   });
 
   it('renders a custom tooltip', async () => {
