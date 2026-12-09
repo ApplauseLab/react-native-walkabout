@@ -46,21 +46,26 @@ export function hole(
   };
 }
 
+/** The hole's outline, a rounded rectangle. Runs on the UI thread. */
+export function holePath(cut: Hole): string {
+  'worklet';
+  const r = Math.max(0, Math.min(cut.radius, cut.width / 2, cut.height / 2));
+  const { x, y, width: w, height: h } = cut;
+  return (
+    `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}` +
+    `V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
+    `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}` +
+    `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+  );
+}
+
 /**
  * The backdrop: the whole layer with the hole cut out, drawn with the even-odd
  * rule. It runs on the UI thread, so it has the same commands every frame.
  */
 export function backdropPath(size: Size, cut: Hole): string {
   'worklet';
-  const r = Math.max(0, Math.min(cut.radius, cut.width / 2, cut.height / 2));
-  const { x, y, width: w, height: h } = cut;
-  return (
-    `M0 0H${size.width}V${size.height}H0Z ` +
-    `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}` +
-    `V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
-    `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}` +
-    `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
-  );
+  return `M0 0H${size.width}V${size.height}H0Z ${holePath(cut)}`;
 }
 
 /** Where the tooltip goes, and where its caret points from, if anywhere. */

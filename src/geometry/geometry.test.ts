@@ -1,4 +1,12 @@
-import { backdropPath, contains, hole, inside, place, same } from './geometry';
+import {
+  backdropPath,
+  holePath,
+  contains,
+  hole,
+  inside,
+  place,
+  same,
+} from './geometry';
 
 const bounds = { x: 0, y: 0, width: 400, height: 800 };
 const tooltip = { width: 300, height: 120 };
@@ -48,6 +56,15 @@ describe('backdropPath', () => {
       { x: 0, y: 0, width: 10, height: 10, radius: 50 }
     );
     expect(path).toContain('A5 5');
+  });
+});
+
+describe('holePath', () => {
+  it('is the backdrop without the outer rectangle', () => {
+    const cut = { x: 10, y: 20, width: 30, height: 40, radius: 6 };
+    const size = { width: 400, height: 800 };
+    expect(backdropPath(size, cut)).toBe(`M0 0H400V800H0Z ${holePath(cut)}`);
+    expect(holePath(cut).match(/Z/g)).toHaveLength(1);
   });
 });
 
