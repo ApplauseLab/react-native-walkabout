@@ -26,6 +26,13 @@ type Entry = {
  */
 const MEASURE_TIMEOUT = 250;
 
+/**
+ * Below this size, in points, a target counts as not laid out. A card with no
+ * data often collapses to a few points; highlighting that sliver points at
+ * nothing the user can see.
+ */
+const MIN_SIZE = 8;
+
 /** Targets registered by `useWalkaboutTarget`, by id. The latest registration wins. */
 export class Targets {
   #entries = new Map<string, Entry>();
@@ -86,7 +93,9 @@ export function measure(
   if (!node) return Promise.resolve(null);
   return settle<Rect | null>(null, (resolve) =>
     node.measureInWindow((x, y, width, height) =>
-      resolve(width === 0 && height === 0 ? null : { x, y, width, height })
+      resolve(
+        width < MIN_SIZE || height < MIN_SIZE ? null : { x, y, width, height }
+      )
     )
   );
 }
