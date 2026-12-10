@@ -1,6 +1,7 @@
 import {
   backdropPath,
   holePath,
+  overlaps,
   contains,
   hole,
   inside,
@@ -123,6 +124,15 @@ describe('caret', () => {
   it('is dropped when the tooltip has to overlap the target', () => {
     const tall = { x: 150, y: 50, width: 100, height: 700 };
     expect(place(tall, tooltip, bounds, 'auto').side).toBeNull();
+  });
+});
+
+describe('overlaps', () => {
+  it('is true for any shared area and false for touching edges', () => {
+    const a = { x: 0, y: 0, width: 10, height: 10 };
+    expect(overlaps(a, { x: 5, y: 5, width: 10, height: 10 })).toBe(true);
+    expect(overlaps(a, { x: 10, y: 0, width: 5, height: 5 })).toBe(false);
+    expect(overlaps(a, { x: 0, y: -50, width: 10, height: 20 })).toBe(false);
   });
 });
 
