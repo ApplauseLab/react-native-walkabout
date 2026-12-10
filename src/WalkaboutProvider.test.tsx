@@ -190,6 +190,15 @@ describe('WalkaboutProvider', () => {
     expect(root().props.onTouchEnd).toEqual(expect.any(Function));
   });
 
+  it('falls back to Next when a press step control is off screen', async () => {
+    setup();
+    place('create', [20, -400, 120, 44]);
+    fireEvent.press(screen.getByTestId('start-press'));
+    await screen.findByText('Tap it');
+    fireEvent.press(screen.getByTestId('walkabout-next'));
+    expect(await screen.findByText('Nice')).toBeOnTheScreen();
+  });
+
   it('ignores a press outside the highlighted control', async () => {
     setup();
     fireEvent.press(screen.getByTestId('start-press'));

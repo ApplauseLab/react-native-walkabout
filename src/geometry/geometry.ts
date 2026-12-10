@@ -150,6 +150,16 @@ export function inside(rect: Rect, area: Rect): boolean {
   );
 }
 
+/** True when the rects share any area. */
+export function overlaps(a: Rect, b: Rect): boolean {
+  return (
+    a.x < b.x + b.width &&
+    b.x < a.x + a.width &&
+    a.y < b.y + b.height &&
+    b.y < a.y + a.height
+  );
+}
+
 export function contains(rect: Rect, point: Point): boolean {
   return (
     point.x >= rect.x &&

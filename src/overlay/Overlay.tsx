@@ -16,6 +16,7 @@ import {
   holePath,
   bounds,
   hole,
+  overlaps,
   place,
   type Hole,
   type Size,
@@ -54,9 +55,9 @@ type Props = { phase: Active; size: Size; core: Core; look: Look };
 
 /** Backdrop, highlight, touch blocking and tooltip for the current step. */
 export function Overlay({ phase, size, core, look }: Props) {
-  const step = phase.tour.steps[phase.index];
+  const authored = phase.tour.steps[phase.index];
   const rect = phase.status === 'shown' ? phase.rect : null;
-  const shape = step?.shape ?? 'rounded';
+  const shape = authored?.shape ?? 'rounded';
   const { spotlightPadding, spotlightRadius } = look.theme;
   // Memoised on the rect's identity, which only changes when a step is shown.
   const cut = useMemo(
@@ -64,7 +65,16 @@ export function Overlay({ phase, size, core, look }: Props) {
     [rect, shape, spotlightPadding, spotlightRadius]
   );
   const empty = useMemo(() => closed(size), [size]);
-  if (!step) return null;
+  if (!authored) return null;
+  // A press step whose control is not on screen (it never appeared, or could
+  // not be scrolled to) has nothing to press, so it falls back to Next.
+  const reachable =
+    cut !== null &&
+    overlaps(cut, { x: 0, y: 0, width: size.width, height: size.height });
+  const step: Step =
+    authored.advance === 'press' && !reachable
+      ? { ...authored, advance: 'button' }
+      : authored;
   const shown = phase.status === 'shown';
   const open = shown && cut !== null && opensHole(step);
 

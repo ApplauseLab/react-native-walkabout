@@ -164,7 +164,9 @@ A function is checked every 100 ms and moves on when it returns true:
 { id: 'log', target: 'mood', title: 'Log your mood', advance: () => store.getState().moodLogged }
 ```
 
-Neither kind shows a Next button; Back and Skip stay available.
+Neither kind shows a Next button; Back and Skip stay available. If a press
+step's control is not on screen (it never appeared, or could not be scrolled
+to), the step shows Next instead, so the user is never stuck.
 
 ## Ending with a next step
 
