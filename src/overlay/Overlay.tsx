@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -21,7 +22,7 @@ import {
   type Hole,
   type Size,
 } from '../geometry/geometry';
-import type { Rect, Step } from '../types';
+import type { Rect, Step, WalkaboutMotion } from '../types';
 
 /**
  * Built on first use rather than at import, so an app's tests can import
@@ -30,7 +31,7 @@ import type { Rect, Step } from '../types';
  */
 const lazy: {
   path?: ReturnType<typeof Animated.createAnimatedComponent<typeof Path>>;
-  motion?: { duration: number; easing: ReturnType<typeof Easing.out> };
+  easing?: ReturnType<typeof Easing.out>;
 } = {};
 
 function animatedPath() {
@@ -38,13 +39,29 @@ function animatedPath() {
   return lazy.path;
 }
 
-// Reanimated follows the system reduce-motion setting by default, so these
-// become instant when it is on.
-function motion() {
-  lazy.motion ??= { duration: 280, easing: Easing.out(Easing.cubic) };
-  return lazy.motion;
+// Reanimated follows the system reduce-motion setting by default, so every
+// animation here becomes instant when it is on.
+function easing() {
+  lazy.easing ??= Easing.out(Easing.cubic);
+  return lazy.easing;
 }
-const FADE = { duration: 180 };
+
+/** Fades out and shrinks a view as it unmounts. None when `exit` is 0. */
+function leave(motion: WalkaboutMotion) {
+  const { exit, scale } = motion;
+  if (!exit) return undefined;
+  return () => {
+    'worklet';
+    const timing = { duration: exit };
+    return {
+      initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+      animations: {
+        opacity: withTiming(0, timing),
+        transform: [{ scale: withTiming(scale, timing) }],
+      },
+    };
+  };
+}
 const MAX_WIDTH = 360;
 const CARET = 14;
 const RING_WIDTH = 2;
@@ -89,6 +106,7 @@ export function Overlay({ phase, size, core, look }: Props) {
         size={size}
         color={look.theme.backdrop}
         ring={look.theme.ring}
+        motion={look.motion}
       />
       {open ? (
         <Bands cut={cut} size={size} />
@@ -135,11 +153,13 @@ function Spotlight({
   size,
   color,
   ring,
+  motion,
 }: {
   cut: Hole | undefined;
   size: Size;
   color: string;
   ring: string | undefined;
+  motion: WalkaboutMotion;
 }) {
   const AnimatedPath = animatedPath();
   const start = cut ?? closed(size);
@@ -152,14 +172,15 @@ function Spotlight({
 
   useEffect(() => {
     if (!cut) return;
-    const timing = motion();
+    const timing = { duration: motion.move, easing: easing() };
     x.value = withTiming(cut.x, timing);
     y.value = withTiming(cut.y, timing);
     width.value = withTiming(cut.width, timing);
     height.value = withTiming(cut.height, timing);
     radius.value = withTiming(cut.radius, timing);
-    opacity.value = withTiming(1, FADE);
-  }, [cut, x, y, width, height, radius, opacity]);
+    opacity.value = withTiming(1, { duration: motion.enter });
+  }, [cut, motion, x, y, width, height, radius, opacity]);
+  const exiting = useMemo(() => leave({ ...motion, scale: 1 }), [motion]);
 
   const path = useAnimatedProps(() => ({
     d: backdropPath(size, {
@@ -182,7 +203,11 @@ function Spotlight({
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, fade]} pointerEvents="none">
+    <Animated.View
+      style={[StyleSheet.absoluteFill, fade]}
+      pointerEvents="none"
+      {...(exiting && { exiting })}
+    >
       <Svg width={size.width} height={size.height}>
         <AnimatedPath animatedProps={path} fill={color} fillRule="evenodd" />
         {ring ? (
@@ -245,18 +270,38 @@ function Placed({
   look: Look;
 }) {
   const [measured, setMeasured] = useState<Size | null>(null);
-  const opacity = useSharedValue(0);
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const { motion } = look;
   const width = Math.min(area.width, MAX_WIDTH);
   const Component = look.tooltip;
-
-  useEffect(() => {
-    if (measured) opacity.value = withTiming(1, FADE);
-  }, [measured, opacity]);
-
   const point = measured
     ? place(cut, measured, area, step.placement ?? 'auto')
     : null;
+  // Slides in from the target: down onto it from above, up from below.
+  const from =
+    point?.side === 'top'
+      ? motion.offset
+      : point?.side === 'bottom'
+        ? -motion.offset
+        : 0;
+  const opacity = useSharedValue(0);
+  const grow = useSharedValue(0);
+  const appear = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      { translateY: (1 - grow.value) * from },
+      { scale: motion.scale + (1 - motion.scale) * grow.value },
+    ],
+  }));
+  const exiting = useMemo(() => leave(motion), [motion]);
+
+  useEffect(() => {
+    if (!measured) return;
+    opacity.value = withTiming(1, { duration: motion.enter });
+    grow.value = motion.enter
+      ? withSpring(1, { duration: motion.enter, dampingRatio: 0.8 })
+      : 1;
+  }, [measured, motion, opacity, grow]);
+
   // Only the built-in card has a known shape and colour to grow a caret from.
   const caret = point?.side && Component === Tooltip ? point : null;
   const onLayout = (event: LayoutChangeEvent) => {
@@ -277,8 +322,9 @@ function Placed({
       style={[
         styles.tooltip,
         { width, left: point?.x ?? area.x, top: point?.y ?? area.y },
-        fade,
+        appear,
       ]}
+      {...(exiting && { exiting })}
     >
       {caret ? (
         <View

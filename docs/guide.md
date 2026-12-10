@@ -256,9 +256,57 @@ Fonts are used as given. On Android each weight is its own family name (the
 font file's name), so pass the bold face for the title and buttons rather
 than relying on `fontWeight`.
 
+To match your design system, draw the tooltip's buttons with your own
+component. It gets each button's `role` (`next`, `back`, `skip`, `action`),
+`variant` (`primary` or `secondary`), `label`, `onPress` and `testID`:
+
+```tsx
+function TourButton({ variant, label, onPress, testID }: WalkaboutButtonProps) {
+  return (
+    <Button
+      kind={variant === 'primary' ? 'filled' : 'text'}
+      title={label}
+      onPress={onPress}
+      testID={testID}
+    />
+  );
+}
+
+<WalkaboutProvider button={TourButton} />;
+```
+
 Or replace the tooltip entirely with `tooltip={MyTooltip}`; it receives
 `TooltipProps`. A custom tooltip should move screen-reader focus to its title
 when it mounts, as the built-in one does.
+
+## Motion and haptics
+
+The highlight glides between targets, the tooltip springs in from the side of
+its target, and both fade out when the tour moves on or ends. Change any part
+with `motion`, or turn it all off with `motion={false}`:
+
+```tsx
+<WalkaboutProvider motion={{ enter: 400, offset: 16, scale: 0.9 }} />
+```
+
+Durations are in milliseconds, and 0 turns that part off. Reanimated makes
+every animation instant when the system asks for reduced motion.
+
+Haptics are off unless you pass `haptics`. It is called with `'step'` when a
+step is shown, and `'complete'` or `'skip'` when the user ends the tour, so you
+can play them with the library you already use:
+
+```tsx
+import * as Haptics from 'expo-haptics';
+
+<WalkaboutProvider
+  haptics={(kind) =>
+    kind === 'step'
+      ? Haptics.selectionAsync()
+      : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+  }
+/>;
+```
 
 ## Accessibility
 
