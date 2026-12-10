@@ -1,6 +1,6 @@
 {
   "name": "react-native-walkabout",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Guided tours for React Native that move between screens, modals and bottom sheets",
   "type": "commonjs",
   "main": "./lib/module/index.js",
