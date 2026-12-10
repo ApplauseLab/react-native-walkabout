@@ -65,11 +65,12 @@ export class Engine {
 
   /**
    * Starts a tour, resuming saved progress. With `once`, a tour already
-   * completed or skipped at this version does not start. Resolves whether it started.
+   * completed or skipped at this version does not start. With `restart`, it
+   * starts from the first step whatever was saved. Resolves whether it started.
    */
   start = async (
     id: string,
-    options?: { once?: boolean }
+    options?: { once?: boolean; restart?: boolean }
   ): Promise<boolean> => {
     const tour = this.#tours().find((item) => item.id === id);
     if (!tour || tour.steps.length === 0) {
@@ -79,8 +80,8 @@ export class Engine {
     const progress = await load(this.#platform.storage(), tour);
     if (options?.once && progress && progress.status !== 'active') return false;
     this.#end('stop');
-    const resumed = progress?.status === 'active';
-    const index = progress?.status === 'active' ? progress.index : 0;
+    const resumed = progress?.status === 'active' && !options?.restart;
+    const index = resumed && progress ? progress.index : 0;
     this.#platform.emit({
       type: 'start',
       tour: tour.id,

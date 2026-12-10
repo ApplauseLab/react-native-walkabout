@@ -309,6 +309,25 @@ describe('Engine', () => {
     });
   });
 
+  it('starts from the first step with restart, whatever was saved', async () => {
+    const { engine, events } = setup({
+      saved: {
+        'walkabout:welcome': JSON.stringify({
+          status: 'active',
+          index: 2,
+          version: 1,
+        }),
+      },
+    });
+    await engine.start('welcome', { restart: true });
+    expect((await shown(engine)).index).toBe(0);
+    expect(events[0]).toMatchObject({
+      type: 'start',
+      index: 0,
+      resumed: false,
+    });
+  });
+
   it('ignores progress saved by another version', async () => {
     const { engine } = setup({
       saved: {
