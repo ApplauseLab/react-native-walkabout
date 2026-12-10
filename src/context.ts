@@ -3,8 +3,10 @@ import type { Engine } from './engine/engine';
 import type { Hosts } from './hosts/hosts';
 import type { Targets } from './targets/targets';
 import type {
+  WalkaboutButton,
   WalkaboutInsets,
   WalkaboutLabels,
+  WalkaboutMotion,
   WalkaboutTheme,
   WalkaboutTooltip,
 } from './types';
@@ -17,7 +19,10 @@ export type Look = {
   theme: WalkaboutTheme;
   labels: WalkaboutLabels;
   tooltip: WalkaboutTooltip;
+  /** Undefined draws the built-in buttons. */
+  button: WalkaboutButton | undefined;
   insets: WalkaboutInsets;
+  motion: WalkaboutMotion;
 };
 
 export const CoreContext = createContext<Core | null>(null);

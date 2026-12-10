@@ -4,16 +4,19 @@
 
 ### `<WalkaboutProvider>`
 
-| Prop         | Type                              |                                       |
-| ------------ | --------------------------------- | ------------------------------------- |
-| `tours`      | `readonly Tour[]`                 | Required.                             |
-| `navigation` | `WalkaboutNavigation`             | Needed for steps with a `screen`.     |
-| `storage`    | `WalkaboutStorage`                | Saves progress. In memory without it. |
-| `onEvent`    | `(event: WalkaboutEvent) => void` | Analytics.                            |
-| `theme`      | `Partial<WalkaboutTheme>`         |                                       |
-| `labels`     | `Partial<WalkaboutLabels>`        | Texts of the built-in tooltip.        |
-| `tooltip`    | `ComponentType<TooltipProps>`     | Replaces the built-in tooltip.        |
-| `insets`     | `Partial<WalkaboutInsets>`        | Usually the safe-area insets.         |
+| Prop         | Type                                  |                                                  |
+| ------------ | ------------------------------------- | ------------------------------------------------ |
+| `tours`      | `readonly Tour[]`                     | Required.                                        |
+| `navigation` | `WalkaboutNavigation`                 | Needed for steps with a `screen`.                |
+| `storage`    | `WalkaboutStorage`                    | Saves progress. In memory without it.            |
+| `onEvent`    | `(event: WalkaboutEvent) => void`     | Analytics.                                       |
+| `theme`      | `Partial<WalkaboutTheme>`             |                                                  |
+| `labels`     | `Partial<WalkaboutLabels>`            | Texts of the built-in tooltip.                   |
+| `tooltip`    | `ComponentType<TooltipProps>`         | Replaces the built-in tooltip.                   |
+| `button`     | `ComponentType<WalkaboutButtonProps>` | Draws the built-in tooltip's buttons.            |
+| `motion`     | `boolean \| Partial<WalkaboutMotion>` | `true` by default; `false` turns it off.         |
+| `haptics`    | `(kind: WalkaboutHaptic) => void`     | Plays haptics with your library. Off without it. |
+| `insets`     | `Partial<WalkaboutInsets>`            | Usually the safe-area insets.                    |
 
 ### `<WalkaboutHost>`
 
@@ -109,6 +112,25 @@ type WalkaboutTheme = {
   ring?: string;
   fonts?: { title?: string; body?: string; button?: string };
 };
+
+type WalkaboutButtonProps = {
+  role: 'next' | 'back' | 'skip' | 'action'; // 'next' is also the last step's Done
+  variant: 'primary' | 'secondary';
+  label: string;
+  onPress(): void;
+  testID: string;
+};
+
+// Milliseconds; 0 turns that part off. Defaults: 280, 260, 160, 8, 0.96.
+type WalkaboutMotion = {
+  move: number; // the highlight moving to the next target
+  enter: number; // the tooltip and backdrop appearing
+  exit: number; // the tooltip and backdrop leaving
+  offset: number; // points the tooltip slides in from the target's side
+  scale: number; // scale the tooltip grows from and shrinks to
+};
+
+type WalkaboutHaptic = 'step' | 'complete' | 'skip';
 
 type WalkaboutLabels = {
   next: string;

@@ -88,7 +88,9 @@ function HomeScreen() {
 - Steps that wait for the user to press the real control, or for any condition.
 - Saved progress: resume after the app closes, show a tour once per version.
 - Screen reader focus, reduced motion and the Android back button handled.
-- Typed events for analytics, a theme, and a replaceable tooltip.
+- Springy tooltips and a gliding highlight, haptics through your own library;
+  both configurable or off.
+- Typed events for analytics, a theme, your own buttons, or your own tooltip.
 
 ## Documentation
 

@@ -8,7 +8,7 @@ import {
   type HostInstance,
 } from 'react-native';
 import { LookContext } from '../context';
-import type { TooltipProps, WalkaboutTheme } from '../types';
+import type { TooltipProps, WalkaboutButtonProps } from '../types';
 
 /** The built-in tooltip: title, body, progress, Skip, Back and Next. */
 export function Tooltip({
@@ -32,6 +32,7 @@ export function Tooltip({
   if (!look) return null;
   const { theme, labels } = look;
   const fonts = theme.fonts;
+  const Button = look.button ?? Action;
   const manual = step.advance === undefined || step.advance === 'button';
   const last = index === count - 1;
 
@@ -72,61 +73,55 @@ export function Tooltip({
         </Text>
         <View style={styles.actions}>
           {last && manual ? null : (
-            <Action
+            <Button
+              role="skip"
+              variant="secondary"
               label={labels.skip}
               onPress={skip}
-              theme={theme}
               testID="walkabout-skip"
             />
           )}
           {index > 0 ? (
-            <Action
+            <Button
+              role="back"
+              variant="secondary"
               label={labels.back}
               onPress={back}
-              theme={theme}
               testID="walkabout-back"
             />
           ) : null}
           {manual ? (
-            <Action
+            <Button
+              role="next"
+              variant={step.action ? 'secondary' : 'primary'}
               label={last ? labels.done : labels.next}
               onPress={next}
-              theme={theme}
               testID="walkabout-next"
-              primary={!step.action}
             />
           ) : null}
         </View>
       </View>
       {step.action ? (
-        <Action
-          label={step.action.label}
-          onPress={act}
-          theme={theme}
-          testID="walkabout-action"
-          primary
-          wide
-        />
+        <View style={styles.wide}>
+          <Button
+            role="action"
+            variant="primary"
+            label={step.action.label}
+            onPress={act}
+            testID="walkabout-action"
+          />
+        </View>
       ) : null}
     </View>
   );
 }
 
-function Action({
-  label,
-  onPress,
-  theme,
-  testID,
-  primary = false,
-  wide = false,
-}: {
-  label: string;
-  onPress: () => void;
-  theme: WalkaboutTheme;
-  testID: string;
-  primary?: boolean;
-  wide?: boolean;
-}) {
+/** The built-in button: a pill in the accent colour, or plain text. */
+function Action({ variant, label, onPress, testID }: WalkaboutButtonProps) {
+  const look = useContext(LookContext);
+  if (!look) return null;
+  const { theme } = look;
+  const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
@@ -135,7 +130,6 @@ function Action({
       hitSlop={6}
       style={({ pressed }) => [
         styles.action,
-        wide && styles.wide,
         primary && { backgroundColor: theme.accent },
         pressed && styles.pressed,
       ]}
@@ -180,5 +174,5 @@ const styles = StyleSheet.create({
   },
   wide: { alignSelf: 'stretch', marginTop: 12 },
   label: { fontSize: 15 },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
 });

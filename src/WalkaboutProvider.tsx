@@ -16,9 +16,12 @@ import { Tooltip } from './overlay/Tooltip';
 import { Targets } from './targets/targets';
 import type {
   Tour,
+  WalkaboutButton,
   WalkaboutEvent,
+  WalkaboutHaptic,
   WalkaboutInsets,
   WalkaboutLabels,
+  WalkaboutMotion,
   WalkaboutNavigation,
   WalkaboutStorage,
   WalkaboutTheme,
@@ -37,6 +40,18 @@ export type WalkaboutProviderProps = {
   labels?: Partial<WalkaboutLabels>;
   /** Replaces the built-in tooltip. */
   tooltip?: WalkaboutTooltip;
+  /** Draws the built-in tooltip's buttons, for example with the app's own. */
+  button?: WalkaboutButton;
+  /**
+   * `true` (default) animates the highlight and tooltip, `false` turns all
+   * motion off, and an object changes parts of it.
+   */
+  motion?: boolean | Partial<WalkaboutMotion>;
+  /**
+   * Called when a step is shown and when the tour is completed or skipped, to
+   * play haptic feedback with the library of your choice. Leave out for none.
+   */
+  haptics?: (kind: WalkaboutHaptic) => void;
   /** Usually the safe-area insets, so tooltips avoid the notch and home indicator. */
   insets?: Partial<WalkaboutInsets>;
 };
@@ -59,6 +74,22 @@ const LABELS: WalkaboutLabels = {
   back: 'Back',
   skip: 'Skip',
   progress: (index, count) => `${index + 1} of ${count}`,
+};
+
+const MOTION: WalkaboutMotion = {
+  move: 280,
+  enter: 260,
+  exit: 160,
+  offset: 8,
+  scale: 0.96,
+};
+
+const STILL: WalkaboutMotion = {
+  move: 0,
+  enter: 0,
+  exit: 0,
+  offset: 0,
+  scale: 1,
 };
 
 const NO_INSETS: WalkaboutInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -98,7 +129,11 @@ export function WalkaboutProvider(props: WalkaboutProviderProps) {
       reveal: (id) => targets.reveal(id),
       navigation: () => latest.current.navigation,
       storage: () => latest.current.storage,
-      emit: (event) => latest.current.onEvent?.(event),
+      emit: (event) => {
+        const kind = haptic(event);
+        if (kind) latest.current.haptics?.(kind);
+        latest.current.onEvent?.(event);
+      },
     });
     return { engine, targets, hosts };
   });
@@ -120,15 +155,22 @@ export function WalkaboutProvider(props: WalkaboutProviderProps) {
     };
   }, [core]);
 
-  const { theme, labels, tooltip, insets } = props;
+  const { theme, labels, tooltip, button, insets, motion = true } = props;
   const look = useMemo<Look>(
     () => ({
       theme: { ...THEME, ...theme },
       labels: { ...LABELS, ...labels },
       tooltip: tooltip ?? Tooltip,
+      button,
       insets: { ...NO_INSETS, ...insets },
+      motion:
+        typeof motion === 'boolean'
+          ? motion
+            ? MOTION
+            : STILL
+          : { ...MOTION, ...motion },
     }),
-    [theme, labels, tooltip, insets]
+    [theme, labels, tooltip, button, insets, motion]
   );
 
   return (
@@ -138,4 +180,13 @@ export function WalkaboutProvider(props: WalkaboutProviderProps) {
       </LookContext.Provider>
     </CoreContext.Provider>
   );
+}
+
+/** The haptic an event plays, if any. Stopping is not something the user did. */
+function haptic(event: WalkaboutEvent): WalkaboutHaptic | null {
+  if (event.type === 'step') return 'step';
+  if (event.type !== 'end') return null;
+  if (event.reason === 'complete' || event.reason === 'skip')
+    return event.reason;
+  return null;
 }

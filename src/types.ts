@@ -145,6 +145,44 @@ export type WalkaboutLabels = {
 
 export type WalkaboutTooltip = ComponentType<TooltipProps>;
 
+/** Props of a button in the built-in tooltip. */
+export type WalkaboutButtonProps = {
+  /** Which button it is. `'next'` is also the last step's Done. */
+  role: 'next' | 'back' | 'skip' | 'action';
+  /** Next and the step's action are primary; Back and Skip are secondary. */
+  variant: 'primary' | 'secondary';
+  label: string;
+  onPress(): void;
+  testID: string;
+};
+
+/** Draws the built-in tooltip's buttons, for example with the app's own. */
+export type WalkaboutButton = ComponentType<WalkaboutButtonProps>;
+
+/**
+ * How the overlay moves. Durations are in milliseconds; 0 turns that part off.
+ * Reanimated makes every animation instant when the system asks for reduced
+ * motion.
+ */
+export type WalkaboutMotion = {
+  /** The highlight moving to the next target. */
+  move: number;
+  /** The tooltip and backdrop appearing. */
+  enter: number;
+  /** The tooltip and backdrop leaving. */
+  exit: number;
+  /** Distance, in points, the tooltip slides in from the target's side. */
+  offset: number;
+  /** Scale the tooltip grows from and shrinks to. */
+  scale: number;
+};
+
+/**
+ * Moments that call `haptics`: a step is shown, the tour is completed, or it
+ * is skipped.
+ */
+export type WalkaboutHaptic = 'step' | 'complete' | 'skip';
+
 /** Areas the tooltip must stay clear of, such as the notch and home indicator. */
 export type WalkaboutInsets = {
   top: number;

@@ -13,6 +13,8 @@ import {
   useWalkaboutTarget,
   type TooltipProps,
   type Tour,
+  type WalkaboutButtonProps,
+  type WalkaboutProviderProps,
   type WalkaboutEvent,
   type WalkaboutTheme,
 } from './index';
@@ -73,6 +75,7 @@ function setup(
     tours?: Tour[];
     tooltip?: (props: TooltipProps) => React.ReactNode;
     theme?: Partial<WalkaboutTheme>;
+    extra?: Partial<WalkaboutProviderProps>;
   } = {}
 ) {
   const events: WalkaboutEvent[] = [];
@@ -82,6 +85,7 @@ function setup(
       onEvent={(event) => events.push(event)}
       {...(props.tooltip ? { tooltip: props.tooltip } : {})}
       {...(props.theme ? { theme: props.theme } : {})}
+      {...props.extra}
     >
       <Screen />
     </WalkaboutProvider>
@@ -292,6 +296,53 @@ describe('WalkaboutProvider', () => {
       'end',
     ]);
     expect(events.at(-1)).toMatchObject({ reason: 'complete' });
+  });
+
+  it('draws the built-in tooltip buttons with the app’s own button', async () => {
+    const seen: string[] = [];
+    function Button({ role, variant, label, onPress }: WalkaboutButtonProps) {
+      seen.push(`${role}:${variant}`);
+      return (
+        <Pressable testID={`app-${role}`} onPress={onPress}>
+          <Text>{label.toUpperCase()}</Text>
+        </Pressable>
+      );
+    }
+    setup({ extra: { button: Button } });
+    fireEvent.press(screen.getByTestId('start'));
+    expect(await screen.findByText('NEXT')).toBeOnTheScreen();
+    expect(seen).toEqual(
+      expect.arrayContaining(['skip:secondary', 'next:primary'])
+    );
+    fireEvent.press(screen.getByTestId('app-next'));
+    expect(await screen.findByText('BACK')).toBeOnTheScreen();
+    expect(screen.getByText('DONE')).toBeOnTheScreen();
+    expect(screen.queryByTestId('walkabout-next')).toBeNull();
+  });
+
+  it('plays haptics for each step and for the end the user chose', async () => {
+    const haptics = jest.fn();
+    setup({ extra: { haptics } });
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    fireEvent.press(screen.getByTestId('walkabout-next'));
+    await screen.findByText('Start anything here.');
+    fireEvent.press(screen.getByText('Done'));
+    await waitFor(() => expect(haptics).toHaveBeenCalledTimes(3));
+    expect(haptics.mock.calls.flat()).toEqual(['step', 'step', 'complete']);
+
+    fireEvent.press(screen.getByTestId('start-press'));
+    await screen.findByText('Tap it');
+    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    await waitFor(() => expect(haptics).toHaveBeenLastCalledWith('skip'));
+  });
+
+  it('still walks through a tour with motion turned off', async () => {
+    setup({ extra: { motion: false } });
+    fireEvent.press(screen.getByTestId('start'));
+    await screen.findByText('Welcome');
+    fireEvent.press(screen.getByTestId('walkabout-next'));
+    expect(await screen.findByText('Start anything here.')).toBeOnTheScreen();
   });
 
   it('renders a custom tooltip', async () => {
