@@ -97,6 +97,9 @@ Other navigation libraries need an object with `navigate`, `focused` and
 
 ## Steps only some users have
 
+A target smaller than 8 points in either direction counts as missing: a card
+with no data that collapses to a sliver is not worth pointing at.
+
 Mark a step `optional` when its control may not be there: a card the user
 removed from Home, a feature only some accounts have. If its target does not
 appear within a second, the step is skipped in the direction the user is
