@@ -9,7 +9,7 @@ Guided tours for React Native that move between screens, modals and bottom sheet
   <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/other-screen.png" width="200" alt="A step on another screen the tour navigated to" />
 </p>
 
-<sub>Running in <a href="https://xheal.ai">xHeal</a>, by ApplauseLab.</sub>
+<sub>Running in <a href="https://xheal.ai">xHeal</a>, by <a href="https://applauselab.ai">ApplauseLab</a>.</sub>
 
 ## Why
 
@@ -98,7 +98,7 @@ function HomeScreen() {
 
 ## Credits
 
-Made by [Kalin Stoev](https://github.com/ddxkalin) at [ApplauseLab](https://github.com/ApplauseLab).
+Made by [Kalin Stoev](https://github.com/ddxkalin) at [ApplauseLab](https://applauselab.ai).
 
 ## License
 
