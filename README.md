@@ -2,7 +2,14 @@
 
 Guided tours for React Native that move between screens, modals and bottom sheets.
 
-<!-- Showcase recording from the xHeal app goes here before the first release. -->
+<p>
+  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/home-card.png" width="200" alt="A Home card highlighted, with a tooltip below it" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/plus-menu.png" width="200" alt="A menu opened by the tour and highlighted" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/press-step.png" width="200" alt="A step asking the user to press the real control" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/other-screen.png" width="200" alt="A step on another screen the tour navigated to" />
+</p>
+
+<sub>Running in <a href="https://xheal.ai">xHeal</a>, by ApplauseLab.</sub>
 
 ## Why
 
@@ -90,10 +97,6 @@ function HomeScreen() {
 - [Example app](https://github.com/ApplauseLab/react-native-walkabout/tree/main/example) with a Maestro flow covering every feature.
 
 ## Credits
-
-Ideas from [guideway](https://github.com/claudiusararu/guideway),
-[react-native-coachmark](https://github.com/edwardloopez/react-native-coachmark) and
-[react-tour-kit](https://github.com/robertlinde/react-tour-kit).
 
 Made by [Kalin Stoev](https://github.com/ddxkalin) at [ApplauseLab](https://github.com/ApplauseLab).
 

@@ -23,4 +23,11 @@ jobs:
         run: yarn lint && yarn typecheck && yarn test --ci
 
       - name: Publish
-        run: npm publish --provenance --access public
+        # A version published by hand (the first one, before trusted publishing) is skipped.
+        run: |
+          version="$(node -p "require('./package.json').name + '@' + require('./package.json').version")"
+          if npm view "$version" version >/dev/null 2>&1; then
+            echo "$version is already on npm"
+            exit 0
+          fi
+          npm publish --provenance --access public
