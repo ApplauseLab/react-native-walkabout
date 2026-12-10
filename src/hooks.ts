@@ -66,10 +66,14 @@ function measurable(value: unknown): value is Measurable {
 export type WalkaboutControls = {
   /**
    * Starts a tour, resuming saved progress. With `once`, a tour already
-   * completed or skipped at its current version does not start.
+   * completed or skipped at its current version does not start. With
+   * `restart`, it starts from the first step, as a "Replay" button should.
    * Resolves whether it started.
    */
-  start(id: string, options?: { once?: boolean }): Promise<boolean>;
+  start(
+    id: string,
+    options?: { once?: boolean; restart?: boolean }
+  ): Promise<boolean>;
   next(): void;
   back(): void;
   skip(): void;

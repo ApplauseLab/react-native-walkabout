@@ -28,13 +28,13 @@ contains the view.
 
 ### `useWalkabout()`
 
-| Member                  |                                                                                    |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `start(id, { once? })`  | Resolves whether the tour started. Resumes saved progress.                         |
-| `next()`, `back()`      |                                                                                    |
-| `skip()`                | Ends and marks the tour skipped.                                                   |
-| `stop()`                | Ends and keeps progress.                                                           |
-| `tour`, `step`, `index` | The running tour's id, its current step and index; `null`, `null`, `-1` when idle. |
+| Member                           |                                                                                    |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| `start(id, { once?, restart? })` | Resolves whether the tour started. Resumes saved progress unless `restart`.        |
+| `next()`, `back()`               |                                                                                    |
+| `skip()`                         | Ends and marks the tour skipped.                                                   |
+| `stop()`                         | Ends and keeps progress.                                                           |
+| `tour`, `step`, `index`          | The running tour's id, its current step and index; `null`, `null`, `-1` when idle. |
 
 ### `defineTour(tour)`
 

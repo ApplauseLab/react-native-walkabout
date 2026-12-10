@@ -199,6 +199,7 @@ Each tour saves its version, its status and the current step under
 
 - `start(id)` resumes an unfinished tour at its step.
 - `start(id, { once: true })` does nothing if the tour was completed or skipped.
+- `start(id, { restart: true })` starts from the first step, for a "Replay" button.
 - Raising a tour's `version` resets its progress.
 
 Storage can be remote, for example a user preference on your server, as long
