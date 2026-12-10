@@ -43,4 +43,6 @@ navigation, hosts or the overlay.
 
 1. `npm version <patch|minor|major>` on `main`, then push the commit and tag.
 2. Publish a GitHub release for the tag with generated notes.
-3. The Publish workflow publishes to npm with provenance.
+3. The Publish workflow publishes to npm with provenance, and to GitHub Packages
+   as `@applauselab/react-native-walkabout`. To add an older release to GitHub
+   Packages, run the workflow by hand with its tag.

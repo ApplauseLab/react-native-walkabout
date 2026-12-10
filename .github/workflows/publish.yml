@@ -3,15 +3,24 @@ on:
   release:
     types:
       - published
+  # Publishes an existing release to GitHub Packages, for one released before this job existed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish to GitHub Packages, such as v0.1.0
+        required: true
 
 permissions:
   contents: read
-  # npm trusted publishing: no token, and the package gets a provenance statement.
-  id-token: write
 
 jobs:
-  publish:
+  npm:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing: no token, and the package gets a provenance statement.
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,3 +40,29 @@ jobs:
             exit 0
           fi
           npm publish --provenance --access public
+
+  github:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Check
+        run: yarn lint && yarn typecheck && yarn test --ci
+
+      - name: Publish
+        # GitHub Packages only takes names scoped to the repository owner.
+        run: |
+          npm pkg set name=@applauselab/react-native-walkabout publishConfig.registry=https://npm.pkg.github.com/
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc
+          npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
