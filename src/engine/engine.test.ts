@@ -3,8 +3,8 @@ import type {
   Rect,
   Screen,
   Tour,
-  WalkaboutEvent,
-  WalkaboutNavigation,
+  ShowOffEvent,
+  ShowOffNavigation,
 } from '../types';
 
 const box: Rect = { x: 10, y: 20, width: 100, height: 40 };
@@ -28,13 +28,13 @@ function setup(
   const clock = { now: 0 };
   const targets = new Map<string, Rect>([['fab', box]]);
   const storage = new Map(Object.entries(options.saved ?? {}));
-  const events: WalkaboutEvent[] = [];
+  const events: ShowOffEvent[] = [];
   const listeners = new Set<() => void>();
   const route = { current: 'Home' };
   const waits: number[] = [];
   const name = (screen: Screen) =>
     typeof screen === 'string' ? screen : screen.name;
-  const navigation: WalkaboutNavigation = {
+  const navigation: ShowOffNavigation = {
     navigate: (screen) => {
       route.current = name(screen);
       listeners.forEach((listener) => listener());
@@ -130,7 +130,7 @@ describe('Engine', () => {
     ]);
     expect(events.at(-1)).toMatchObject({ reason: 'complete', step: 'list' });
     await settle();
-    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toEqual({
+    expect(JSON.parse(storage.get('show-off:welcome') ?? '')).toEqual({
       status: 'complete',
       index: 2,
       version: 1,
@@ -291,7 +291,7 @@ describe('Engine', () => {
   it('resumes saved progress and reports it', async () => {
     const { engine, events } = setup({
       saved: {
-        'walkabout:welcome': JSON.stringify({
+        'show-off:welcome': JSON.stringify({
           status: 'active',
           index: 1,
           version: 1,
@@ -312,7 +312,7 @@ describe('Engine', () => {
   it('starts from the first step with restart, whatever was saved', async () => {
     const { engine, events } = setup({
       saved: {
-        'walkabout:welcome': JSON.stringify({
+        'show-off:welcome': JSON.stringify({
           status: 'active',
           index: 2,
           version: 1,
@@ -331,7 +331,7 @@ describe('Engine', () => {
   it('ignores progress saved by another version', async () => {
     const { engine } = setup({
       saved: {
-        'walkabout:welcome': JSON.stringify({
+        'show-off:welcome': JSON.stringify({
           status: 'active',
           index: 1,
           version: 0,
@@ -345,7 +345,7 @@ describe('Engine', () => {
   it('does not start a finished tour with once, but replays it without', async () => {
     const { engine } = setup({
       saved: {
-        'walkabout:welcome': JSON.stringify({
+        'show-off:welcome': JSON.stringify({
           status: 'skip',
           index: 1,
           version: 1,
@@ -366,7 +366,7 @@ describe('Engine', () => {
     await shown(engine);
     engine.stop();
     await settle();
-    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toMatchObject({
+    expect(JSON.parse(storage.get('show-off:welcome') ?? '')).toMatchObject({
       status: 'active',
       index: 1,
     });
@@ -374,7 +374,7 @@ describe('Engine', () => {
     await shown(engine);
     engine.skip();
     await settle();
-    expect(JSON.parse(storage.get('walkabout:welcome') ?? '')).toMatchObject({
+    expect(JSON.parse(storage.get('show-off:welcome') ?? '')).toMatchObject({
       status: 'skip',
       index: 1,
     });

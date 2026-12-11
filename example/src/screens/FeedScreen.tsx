@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { useWalkaboutTarget } from 'react-native-walkabout';
+import { useShowOffTarget } from '@applauselab/show-off';
 
 const rows = Array.from({ length: 30 }, (_, index) => index);
 
@@ -11,7 +11,7 @@ function Row({
   index: number;
   list: React.RefObject<FlatList<number> | null>;
 }) {
-  const ref = useWalkaboutTarget(`row-${index}`, { scroll: list });
+  const ref = useShowOffTarget(`row-${index}`, { scroll: list });
   return (
     <View ref={ref} style={styles.row}>
       <Text style={styles.text}>{`Row ${index + 1}`}</Text>

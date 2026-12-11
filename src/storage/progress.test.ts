@@ -1,5 +1,5 @@
 import { load, save } from './progress';
-import type { Tour, WalkaboutStorage } from '../types';
+import type { Tour, ShowOffStorage } from '../types';
 
 const tour: Tour = {
   id: 'welcome',
@@ -12,7 +12,7 @@ const tour: Tour = {
 
 function memory(
   initial?: string
-): WalkaboutStorage & { value: string | undefined } {
+): ShowOffStorage & { value: string | undefined } {
   const store = {
     value: initial,
     get: () => store.value,
@@ -36,7 +36,7 @@ describe('progress', () => {
 
   it('works with async storage', async () => {
     const value = JSON.stringify({ status: 'complete', index: 0, version: 2 });
-    const storage: WalkaboutStorage = {
+    const storage: ShowOffStorage = {
       get: async () => value,
       set: async () => {},
     };
@@ -63,7 +63,7 @@ describe('progress', () => {
   });
 
   it('treats a failing read as no progress', async () => {
-    const storage: WalkaboutStorage = {
+    const storage: ShowOffStorage = {
       get: () => Promise.reject(new Error('offline')),
       set: () => {},
     };
@@ -72,14 +72,14 @@ describe('progress', () => {
 
   it('reports a failing write in development without throwing', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const storage: WalkaboutStorage = {
+    const storage: ShowOffStorage = {
       get: () => null,
       set: () => Promise.reject(new Error('full')),
     };
     save(storage, tour, { status: 'skip', index: 0 });
     await flush();
     expect(warn).toHaveBeenCalledWith(
-      '[walkabout] Could not save progress',
+      '[show-off] Could not save progress',
       expect.any(Error)
     );
     warn.mockRestore();

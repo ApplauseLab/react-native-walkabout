@@ -16,47 +16,47 @@ import { Tooltip } from './overlay/Tooltip';
 import { Targets } from './targets/targets';
 import type {
   Tour,
-  WalkaboutButton,
-  WalkaboutEvent,
-  WalkaboutHaptic,
-  WalkaboutInsets,
-  WalkaboutLabels,
-  WalkaboutMotion,
-  WalkaboutNavigation,
-  WalkaboutStorage,
-  WalkaboutTheme,
-  WalkaboutTooltip,
+  ShowOffButton,
+  ShowOffEvent,
+  ShowOffHaptic,
+  ShowOffInsets,
+  ShowOffLabels,
+  ShowOffMotion,
+  ShowOffNavigation,
+  ShowOffStorage,
+  ShowOffTheme,
+  ShowOffTooltip,
 } from './types';
 
-export type WalkaboutProviderProps = {
+export type ShowOffProviderProps = {
   tours: readonly Tour[];
   children: ReactNode;
   /** Lets steps live on other screens, e.g. `reactNavigation(navigationRef)`. */
-  navigation?: WalkaboutNavigation;
+  navigation?: ShowOffNavigation;
   /** Saves progress so tours resume and `once` works across launches. */
-  storage?: WalkaboutStorage;
-  onEvent?: (event: WalkaboutEvent) => void;
-  theme?: Partial<WalkaboutTheme>;
-  labels?: Partial<WalkaboutLabels>;
+  storage?: ShowOffStorage;
+  onEvent?: (event: ShowOffEvent) => void;
+  theme?: Partial<ShowOffTheme>;
+  labels?: Partial<ShowOffLabels>;
   /** Replaces the built-in tooltip. */
-  tooltip?: WalkaboutTooltip;
+  tooltip?: ShowOffTooltip;
   /** Draws the built-in tooltip's buttons, for example with the app's own. */
-  button?: WalkaboutButton;
+  button?: ShowOffButton;
   /**
    * `true` (default) animates the highlight and tooltip, `false` turns all
    * motion off, and an object changes parts of it.
    */
-  motion?: boolean | Partial<WalkaboutMotion>;
+  motion?: boolean | Partial<ShowOffMotion>;
   /**
    * Called when a step is shown and when the tour is completed or skipped, to
    * play haptic feedback with the library of your choice. Leave out for none.
    */
-  haptics?: (kind: WalkaboutHaptic) => void;
+  haptics?: (kind: ShowOffHaptic) => void;
   /** Usually the safe-area insets, so tooltips avoid the notch and home indicator. */
-  insets?: Partial<WalkaboutInsets>;
+  insets?: Partial<ShowOffInsets>;
 };
 
-const THEME: WalkaboutTheme = {
+const THEME: ShowOffTheme = {
   backdrop: 'rgba(0, 0, 0, 0.6)',
   surface: '#FFFFFF',
   text: '#111827',
@@ -68,7 +68,7 @@ const THEME: WalkaboutTheme = {
   spotlightPadding: 6,
 };
 
-const LABELS: WalkaboutLabels = {
+const LABELS: ShowOffLabels = {
   next: 'Next',
   done: 'Done',
   back: 'Back',
@@ -76,7 +76,7 @@ const LABELS: WalkaboutLabels = {
   progress: (index, count) => `${index + 1} of ${count}`,
 };
 
-const MOTION: WalkaboutMotion = {
+const MOTION: ShowOffMotion = {
   move: 280,
   enter: 260,
   exit: 160,
@@ -84,7 +84,7 @@ const MOTION: WalkaboutMotion = {
   scale: 0.96,
 };
 
-const STILL: WalkaboutMotion = {
+const STILL: ShowOffMotion = {
   move: 0,
   enter: 0,
   exit: 0,
@@ -92,10 +92,10 @@ const STILL: WalkaboutMotion = {
   scale: 1,
 };
 
-const NO_INSETS: WalkaboutInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+const NO_INSETS: ShowOffInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /** Runs tours. Wrap the app once, inside the navigation container. */
-export function WalkaboutProvider(props: WalkaboutProviderProps) {
+export function ShowOffProvider(props: ShowOffProviderProps) {
   const latest = useRef(props);
   useLayoutEffect(() => {
     latest.current = props;
@@ -183,7 +183,7 @@ export function WalkaboutProvider(props: WalkaboutProviderProps) {
 }
 
 /** The haptic an event plays, if any. Stopping is not something the user did. */
-function haptic(event: WalkaboutEvent): WalkaboutHaptic | null {
+function haptic(event: ShowOffEvent): ShowOffHaptic | null {
   if (event.type === 'step') return 'step';
   if (event.type !== 'end') return null;
   if (event.reason === 'complete' || event.reason === 'skip')

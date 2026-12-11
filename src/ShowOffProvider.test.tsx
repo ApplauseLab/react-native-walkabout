@@ -7,16 +7,16 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import {
-  WalkaboutProvider,
+  ShowOffProvider,
   defineTour,
-  useWalkabout,
-  useWalkaboutTarget,
+  useShowOff,
+  useShowOffTarget,
   type TooltipProps,
   type Tour,
-  type WalkaboutButtonProps,
-  type WalkaboutProviderProps,
-  type WalkaboutEvent,
-  type WalkaboutTheme,
+  type ShowOffButtonProps,
+  type ShowOffProviderProps,
+  type ShowOffEvent,
+  type ShowOffTheme,
 } from './index';
 
 const tour = defineTour({
@@ -56,8 +56,8 @@ function place(testID: string, box: Box) {
 }
 
 function Screen() {
-  const target = useWalkaboutTarget('create');
-  const controls = useWalkabout();
+  const target = useShowOffTarget('create');
+  const controls = useShowOff();
   return (
     <View>
       <Pressable ref={target} testID="create" onPress={() => {}}>
@@ -74,13 +74,13 @@ function setup(
   props: {
     tours?: Tour[];
     tooltip?: (props: TooltipProps) => React.ReactNode;
-    theme?: Partial<WalkaboutTheme>;
-    extra?: Partial<WalkaboutProviderProps>;
+    theme?: Partial<ShowOffTheme>;
+    extra?: Partial<ShowOffProviderProps>;
   } = {}
 ) {
-  const events: WalkaboutEvent[] = [];
+  const events: ShowOffEvent[] = [];
   render(
-    <WalkaboutProvider
+    <ShowOffProvider
       tours={props.tours ?? [tour, press]}
       onEvent={(event) => events.push(event)}
       {...(props.tooltip ? { tooltip: props.tooltip } : {})}
@@ -88,24 +88,24 @@ function setup(
       {...props.extra}
     >
       <Screen />
-    </WalkaboutProvider>
+    </ShowOffProvider>
   );
-  place('walkabout-root', [0, 0, 400, 800]);
+  place('show-off-root', [0, 0, 400, 800]);
   place('create', [20, 100, 120, 44]);
-  fireEvent(screen.getByTestId('walkabout-root'), 'layout', {
+  fireEvent(screen.getByTestId('show-off-root'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 800 } },
   });
   return { events };
 }
 
-describe('WalkaboutProvider', () => {
+describe('ShowOffProvider', () => {
   it('walks through a tour with the built-in tooltip', async () => {
     const { events } = setup();
     fireEvent.press(screen.getByTestId('start'));
     expect(await screen.findByText('Welcome')).toBeOnTheScreen();
     expect(screen.getByText('1 of 2')).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByTestId('walkabout-next'));
+    fireEvent.press(screen.getByTestId('show-off-next'));
     expect(await screen.findByText('Start anything here.')).toBeOnTheScreen();
     expect(
       screen.getByTestId('current', { includeHiddenElements: true })
@@ -131,20 +131,20 @@ describe('WalkaboutProvider', () => {
     fireEvent(screen.getByText('Welcome'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
     });
-    expect(screen.queryByTestId('walkabout-caret')).toBeNull();
-    fireEvent.press(screen.getByTestId('walkabout-next'));
+    expect(screen.queryByTestId('show-off-caret')).toBeNull();
+    fireEvent.press(screen.getByTestId('show-off-next'));
     await screen.findByText('Start anything here.');
     fireEvent(screen.getByText('Create'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
     });
-    expect(await screen.findByTestId('walkabout-caret')).toBeTruthy();
+    expect(await screen.findByTestId('show-off-caret')).toBeTruthy();
   });
 
   it('blocks the app and hides it from screen readers during a step', async () => {
     setup();
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    expect(screen.getByTestId('walkabout-blocker')).toBeOnTheScreen();
+    expect(screen.getByTestId('show-off-blocker')).toBeOnTheScreen();
     expect(screen.queryByTestId('create')).toBeNull();
     expect(
       screen.getByTestId('create', { includeHiddenElements: true })
@@ -155,7 +155,7 @@ describe('WalkaboutProvider', () => {
     const { events } = setup();
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    fireEvent.press(screen.getByTestId('show-off-skip'));
     await waitFor(() =>
       expect(screen.queryByText('Welcome')).not.toBeOnTheScreen()
     );
@@ -170,11 +170,11 @@ describe('WalkaboutProvider', () => {
     setup();
     fireEvent.press(screen.getByTestId('start-press'));
     await screen.findByText('Tap it');
-    expect(screen.queryByTestId('walkabout-next')).not.toBeOnTheScreen();
-    expect(screen.getAllByTestId('walkabout-band')).toHaveLength(4);
+    expect(screen.queryByTestId('show-off-next')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId('show-off-band')).toHaveLength(4);
     expect(screen.getByTestId('create')).toBeOnTheScreen();
 
-    const root = screen.getByTestId('walkabout-root');
+    const root = screen.getByTestId('show-off-root');
     const touch = { nativeEvent: { pageX: 60, pageY: 120 } };
     fireEvent(root, 'touchStart', touch);
     fireEvent(root, 'touchEnd', touch);
@@ -183,12 +183,12 @@ describe('WalkaboutProvider', () => {
 
   it('only listens to touches during a press step', async () => {
     setup();
-    const root = () => screen.getByTestId('walkabout-root');
+    const root = () => screen.getByTestId('show-off-root');
     expect(root().props.onTouchEnd).toBeUndefined();
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
     expect(root().props.onTouchEnd).toBeUndefined();
-    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    fireEvent.press(screen.getByTestId('show-off-skip'));
     fireEvent.press(screen.getByTestId('start-press'));
     await screen.findByText('Tap it');
     expect(root().props.onTouchEnd).toEqual(expect.any(Function));
@@ -199,7 +199,7 @@ describe('WalkaboutProvider', () => {
     place('create', [20, -400, 120, 44]);
     fireEvent.press(screen.getByTestId('start-press'));
     await screen.findByText('Tap it');
-    fireEvent.press(screen.getByTestId('walkabout-next'));
+    fireEvent.press(screen.getByTestId('show-off-next'));
     expect(await screen.findByText('Nice')).toBeOnTheScreen();
   });
 
@@ -207,7 +207,7 @@ describe('WalkaboutProvider', () => {
     setup();
     fireEvent.press(screen.getByTestId('start-press'));
     await screen.findByText('Tap it');
-    const root = screen.getByTestId('walkabout-root');
+    const root = screen.getByTestId('show-off-root');
     const touch = { nativeEvent: { pageX: 300, pageY: 600 } };
     fireEvent(root, 'touchStart', touch);
     fireEvent(root, 'touchEnd', touch);
@@ -254,14 +254,14 @@ describe('WalkaboutProvider', () => {
     setup({ theme: { ring: '#FFFFFF' } });
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    expect(screen.getByTestId('walkabout-ring')).toBeTruthy();
+    expect(screen.getByTestId('show-off-ring')).toBeTruthy();
   });
 
   it('draws no ring by default', async () => {
     setup();
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    expect(screen.queryByTestId('walkabout-ring')).toBeNull();
+    expect(screen.queryByTestId('show-off-ring')).toBeNull();
   });
 
   it('runs a step action after ending the tour as completed', async () => {
@@ -283,7 +283,7 @@ describe('WalkaboutProvider', () => {
     const { events } = setup({ tours: [finale] });
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('All set');
-    expect(screen.getByTestId('walkabout-next')).toHaveTextContent('Done');
+    expect(screen.getByTestId('show-off-next')).toHaveTextContent('Done');
     fireEvent.press(screen.getByText('Create my routine'));
     await waitFor(() =>
       expect(screen.queryByText('All set')).not.toBeOnTheScreen()
@@ -300,7 +300,7 @@ describe('WalkaboutProvider', () => {
 
   it('draws the built-in tooltip buttons with the app’s own button', async () => {
     const seen: string[] = [];
-    function Button({ role, variant, label, onPress }: WalkaboutButtonProps) {
+    function Button({ role, variant, label, onPress }: ShowOffButtonProps) {
       seen.push(`${role}:${variant}`);
       return (
         <Pressable testID={`app-${role}`} onPress={onPress}>
@@ -317,7 +317,7 @@ describe('WalkaboutProvider', () => {
     fireEvent.press(screen.getByTestId('app-next'));
     expect(await screen.findByText('BACK')).toBeOnTheScreen();
     expect(screen.getByText('DONE')).toBeOnTheScreen();
-    expect(screen.queryByTestId('walkabout-next')).toBeNull();
+    expect(screen.queryByTestId('show-off-next')).toBeNull();
   });
 
   it('plays haptics for each step and for the end the user chose', async () => {
@@ -325,7 +325,7 @@ describe('WalkaboutProvider', () => {
     setup({ extra: { haptics } });
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    fireEvent.press(screen.getByTestId('walkabout-next'));
+    fireEvent.press(screen.getByTestId('show-off-next'));
     await screen.findByText('Start anything here.');
     fireEvent.press(screen.getByText('Done'));
     await waitFor(() => expect(haptics).toHaveBeenCalledTimes(3));
@@ -333,7 +333,7 @@ describe('WalkaboutProvider', () => {
 
     fireEvent.press(screen.getByTestId('start-press'));
     await screen.findByText('Tap it');
-    fireEvent.press(screen.getByTestId('walkabout-skip'));
+    fireEvent.press(screen.getByTestId('show-off-skip'));
     await waitFor(() => expect(haptics).toHaveBeenLastCalledWith('skip'));
   });
 
@@ -341,7 +341,7 @@ describe('WalkaboutProvider', () => {
     setup({ extra: { motion: false } });
     fireEvent.press(screen.getByTestId('start'));
     await screen.findByText('Welcome');
-    fireEvent.press(screen.getByTestId('walkabout-next'));
+    fireEvent.press(screen.getByTestId('show-off-next'));
     expect(await screen.findByText('Start anything here.')).toBeOnTheScreen();
   });
 
@@ -363,7 +363,7 @@ describe('WalkaboutProvider', () => {
 describe('hooks outside a provider', () => {
   it('lets targets render, so screens can be tested on their own', () => {
     function Lonely() {
-      const ref = useWalkaboutTarget('alone');
+      const ref = useShowOffTarget('alone');
       return <View ref={ref} testID="alone" />;
     }
     render(<Lonely />);
@@ -373,7 +373,7 @@ describe('hooks outside a provider', () => {
   it('warns when the target is not a host view', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     function Odd() {
-      const ref = useWalkaboutTarget('odd');
+      const ref = useShowOffTarget('odd');
       ref({ notAView: true });
       return null;
     }
@@ -388,7 +388,7 @@ describe('hooks outside a provider', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const result: { started?: boolean } = {};
     function Replay() {
-      const controls = useWalkabout();
+      const controls = useShowOff();
       return (
         <Pressable
           testID="replay"
@@ -405,7 +405,7 @@ describe('hooks outside a provider', () => {
     fireEvent.press(screen.getByTestId('replay'));
     await waitFor(() => expect(result.started).toBe(false));
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('outside WalkaboutProvider')
+      expect.stringContaining('outside ShowOffProvider')
     );
     warn.mockRestore();
   });

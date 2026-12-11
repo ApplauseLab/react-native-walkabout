@@ -1,35 +1,35 @@
 # API
 
-## `react-native-walkabout`
+## `@applauselab/show-off`
 
-### `<WalkaboutProvider>`
+### `<ShowOffProvider>`
 
 | Prop         | Type                                  |                                                  |
 | ------------ | ------------------------------------- | ------------------------------------------------ |
 | `tours`      | `readonly Tour[]`                     | Required.                                        |
-| `navigation` | `WalkaboutNavigation`                 | Needed for steps with a `screen`.                |
-| `storage`    | `WalkaboutStorage`                    | Saves progress. In memory without it.            |
-| `onEvent`    | `(event: WalkaboutEvent) => void`     | Analytics.                                       |
-| `theme`      | `Partial<WalkaboutTheme>`             |                                                  |
-| `labels`     | `Partial<WalkaboutLabels>`            | Texts of the built-in tooltip.                   |
+| `navigation` | `ShowOffNavigation`                 | Needed for steps with a `screen`.                |
+| `storage`    | `ShowOffStorage`                    | Saves progress. In memory without it.            |
+| `onEvent`    | `(event: ShowOffEvent) => void`     | Analytics.                                       |
+| `theme`      | `Partial<ShowOffTheme>`             |                                                  |
+| `labels`     | `Partial<ShowOffLabels>`            | Texts of the built-in tooltip.                   |
 | `tooltip`    | `ComponentType<TooltipProps>`         | Replaces the built-in tooltip.                   |
-| `button`     | `ComponentType<WalkaboutButtonProps>` | Draws the built-in tooltip's buttons.            |
-| `motion`     | `boolean \| Partial<WalkaboutMotion>` | `true` by default; `false` turns it off.         |
-| `haptics`    | `(kind: WalkaboutHaptic) => void`     | Plays haptics with your library. Off without it. |
-| `insets`     | `Partial<WalkaboutInsets>`            | Usually the safe-area insets.                    |
+| `button`     | `ComponentType<ShowOffButtonProps>` | Draws the built-in tooltip's buttons.            |
+| `motion`     | `boolean \| Partial<ShowOffMotion>` | `true` by default; `false` turns it off.         |
+| `haptics`    | `(kind: ShowOffHaptic) => void`     | Plays haptics with your library. Off without it. |
+| `insets`     | `Partial<ShowOffInsets>`            | Usually the safe-area insets.                    |
 
-### `<WalkaboutHost>`
+### `<ShowOffHost>`
 
 Wraps the content of a native modal so the tour can draw above it.
 
-### `useWalkaboutTarget(id, options?)`
+### `useShowOffTarget(id, options?)`
 
-Returns a callback ref (`WalkaboutTargetRef`) for a host view, `Animated.View`, or a component that forwards its ref to one. It is stable
+Returns a callback ref (`ShowOffTargetRef`) for a host view, `Animated.View`, or a component that forwards its ref to one. It is stable
 across renders. To combine it with a ref of your own, call both from one
 callback. `options.scroll` is the ref of the ScrollView or FlatList that
 contains the view.
 
-### `useWalkabout()`
+### `useShowOff()`
 
 | Member                           |                                                                                    |
 | -------------------------------- | ---------------------------------------------------------------------------------- |
@@ -63,9 +63,9 @@ type Step = {
 };
 
 // Every event has the tour, the step it is on and that step's index.
-type WalkaboutEventBase = { tour: string; step: string; index: number };
+type ShowOffEventBase = { tour: string; step: string; index: number };
 
-type WalkaboutEvent = WalkaboutEventBase &
+type ShowOffEvent = ShowOffEventBase &
   (
     | { type: 'start'; resumed: boolean }
     | { type: 'step' }
@@ -75,14 +75,14 @@ type WalkaboutEvent = WalkaboutEventBase &
     | { type: 'end'; reason: 'error'; error: unknown }
   );
 
-type WalkaboutStorage = {
+type ShowOffStorage = {
   get(
     key: string
   ): string | null | undefined | Promise<string | null | undefined>;
   set(key: string, value: string): void | Promise<void>;
 };
 
-type WalkaboutNavigation = {
+type ShowOffNavigation = {
   navigate(screen: Screen): void;
   focused(screen: Screen): boolean;
   subscribe(listener: () => void): () => void;
@@ -99,7 +99,7 @@ type TooltipProps = {
   act(): void;
 };
 
-type WalkaboutTheme = {
+type ShowOffTheme = {
   backdrop: string;
   surface: string;
   text: string;
@@ -113,7 +113,7 @@ type WalkaboutTheme = {
   fonts?: { title?: string; body?: string; button?: string };
 };
 
-type WalkaboutButtonProps = {
+type ShowOffButtonProps = {
   role: 'next' | 'back' | 'skip' | 'action'; // 'next' is also the last step's Done
   variant: 'primary' | 'secondary';
   label: string;
@@ -122,7 +122,7 @@ type WalkaboutButtonProps = {
 };
 
 // Milliseconds; 0 turns that part off. Defaults: 280, 260, 160, 8, 0.96.
-type WalkaboutMotion = {
+type ShowOffMotion = {
   move: number; // the highlight moving to the next target
   enter: number; // the tooltip and backdrop appearing
   exit: number; // the tooltip and backdrop leaving
@@ -130,9 +130,9 @@ type WalkaboutMotion = {
   scale: number; // scale the tooltip grows from and shrinks to
 };
 
-type WalkaboutHaptic = 'step' | 'complete' | 'skip';
+type ShowOffHaptic = 'step' | 'complete' | 'skip';
 
-type WalkaboutLabels = {
+type ShowOffLabels = {
   next: string;
   done: string;
   back: string;
@@ -141,11 +141,11 @@ type WalkaboutLabels = {
 };
 ```
 
-## `react-native-walkabout/react-navigation`
+## `@applauselab/show-off/react-navigation`
 
 ### `reactNavigation(ref)`
 
-Returns a `WalkaboutNavigation` for React Navigation 6 or 7. `ref` is the
+Returns a `ShowOffNavigation` for React Navigation 6 or 7. `ref` is the
 container ref (`createNavigationContainerRef()`, `useNavigationContainerRef()`)
 or a ref object holding one (`createRef()`, `useRef()`). A ref object is read
 on every call, so a container that mounts late or remounts keeps working.

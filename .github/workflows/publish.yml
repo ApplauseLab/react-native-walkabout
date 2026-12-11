@@ -59,9 +59,9 @@ jobs:
         run: yarn lint && yarn typecheck && yarn test --ci
 
       - name: Publish
-        # GitHub Packages only takes names scoped to the repository owner.
+        # The name is already scoped to the repository owner, as GitHub Packages requires.
         run: |
-          npm pkg set name=@applauselab/react-native-walkabout publishConfig.registry=https://npm.pkg.github.com/
+          npm pkg set publishConfig.registry=https://npm.pkg.github.com/
           echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc
           npm publish
         env:

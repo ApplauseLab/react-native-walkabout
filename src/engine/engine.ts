@@ -5,9 +5,9 @@ import type {
   Rect,
   Step,
   Tour,
-  WalkaboutEvent,
-  WalkaboutNavigation,
-  WalkaboutStorage,
+  ShowOffEvent,
+  ShowOffNavigation,
+  ShowOffStorage,
 } from '../types';
 
 /** What the overlay draws. `moving` covers navigation, `before` and measuring. */
@@ -26,9 +26,9 @@ export type Platform = {
   visible(rect: Rect): boolean;
   /** Scrolls the target into view. False when it has no scroll container. */
   reveal(target: string): Promise<boolean>;
-  navigation(): WalkaboutNavigation | undefined;
-  storage(): WalkaboutStorage | undefined;
-  emit(event: WalkaboutEvent): void;
+  navigation(): ShowOffNavigation | undefined;
+  storage(): ShowOffStorage | undefined;
+  emit(event: ShowOffEvent): void;
 };
 
 /** How long a step waits for its screen and its target. */
@@ -74,7 +74,7 @@ export class Engine {
   ): Promise<boolean> => {
     const tour = this.#tours().find((item) => item.id === id);
     if (!tour || tour.steps.length === 0) {
-      if (__DEV__) console.warn(`[walkabout] No tour with steps named "${id}"`);
+      if (__DEV__) console.warn(`[show-off] No tour with steps named "${id}"`);
       return false;
     }
     const progress = await load(this.#platform.storage(), tour);
@@ -404,6 +404,6 @@ export class Engine {
 function stepAt(tour: Tour, index: number): Step {
   const step = tour.steps[index];
   if (!step)
-    throw new Error(`[walkabout] Tour "${tour.id}" has no step ${index}`);
+    throw new Error(`[show-off] Tour "${tour.id}" has no step ${index}`);
   return step;
 }

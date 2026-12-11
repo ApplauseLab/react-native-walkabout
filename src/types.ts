@@ -13,7 +13,7 @@ export type Screen = string | { name: string; params?: object };
 export type Step = {
   /** Unique within the tour. Used in events and saved progress. */
   id: string;
-  /** Id passed to `useWalkaboutTarget`. Leave it out for a centred step. */
+  /** Id passed to `useShowOffTarget`. Leave it out for a centred step. */
   target?: string;
   /**
    * Skip this step when its target does not appear within a second, instead
@@ -57,10 +57,10 @@ export type Tour = { id: string; version: number; steps: readonly Step[] };
 export type EndReason = 'complete' | 'skip' | 'stop' | 'error';
 
 /** Fields every event has: the tour, and the step it is on. */
-export type WalkaboutEventBase = { tour: string; step: string; index: number };
+export type ShowOffEventBase = { tour: string; step: string; index: number };
 
 /** Everything a tour reports, for analytics. */
-export type WalkaboutEvent = WalkaboutEventBase &
+export type ShowOffEvent = ShowOffEventBase &
   (
     | { type: 'start'; resumed: boolean }
     | { type: 'step' }
@@ -71,7 +71,7 @@ export type WalkaboutEvent = WalkaboutEventBase &
   );
 
 /** Where progress is saved. Sync or async, e.g. MMKV, AsyncStorage or a server. */
-export type WalkaboutStorage = {
+export type ShowOffStorage = {
   get(
     key: string
   ): string | null | undefined | Promise<string | null | undefined>;
@@ -79,7 +79,7 @@ export type WalkaboutStorage = {
 };
 
 /** The three things a tour needs from a navigation library. */
-export type WalkaboutNavigation = {
+export type ShowOffNavigation = {
   navigate(screen: Screen): void;
   focused(screen: Screen): boolean;
   /** Calls the listener whenever navigation state changes. Returns unsubscribe. */
@@ -104,7 +104,7 @@ export type TooltipProps = {
 };
 
 /** Colours and sizes of the built-in overlay and tooltip. */
-export type WalkaboutTheme = {
+export type ShowOffTheme = {
   backdrop: string;
   surface: string;
   text: string;
@@ -128,14 +128,14 @@ export type WalkaboutTheme = {
    * used as given, so name the bold face itself where the platform needs it
    * (Android: one family name per font file).
    */
-  fonts?: WalkaboutFonts;
+  fonts?: ShowOffFonts;
 };
 
 /** Font families for the tooltip's title, body (also progress) and buttons. */
-export type WalkaboutFonts = { title?: string; body?: string; button?: string };
+export type ShowOffFonts = { title?: string; body?: string; button?: string };
 
 /** Texts of the built-in tooltip. */
-export type WalkaboutLabels = {
+export type ShowOffLabels = {
   next: string;
   done: string;
   back: string;
@@ -143,10 +143,10 @@ export type WalkaboutLabels = {
   progress(index: number, count: number): string;
 };
 
-export type WalkaboutTooltip = ComponentType<TooltipProps>;
+export type ShowOffTooltip = ComponentType<TooltipProps>;
 
 /** Props of a button in the built-in tooltip. */
-export type WalkaboutButtonProps = {
+export type ShowOffButtonProps = {
   /** Which button it is. `'next'` is also the last step's Done. */
   role: 'next' | 'back' | 'skip' | 'action';
   /** Next and the step's action are primary; Back and Skip are secondary. */
@@ -157,14 +157,14 @@ export type WalkaboutButtonProps = {
 };
 
 /** Draws the built-in tooltip's buttons, for example with the app's own. */
-export type WalkaboutButton = ComponentType<WalkaboutButtonProps>;
+export type ShowOffButton = ComponentType<ShowOffButtonProps>;
 
 /**
  * How the overlay moves. Durations are in milliseconds; 0 turns that part off.
  * Reanimated makes every animation instant when the system asks for reduced
  * motion.
  */
-export type WalkaboutMotion = {
+export type ShowOffMotion = {
   /** The highlight moving to the next target. */
   move: number;
   /** The tooltip and backdrop appearing. */
@@ -181,10 +181,10 @@ export type WalkaboutMotion = {
  * Moments that call `haptics`: a step is shown, the tour is completed, or it
  * is skipped.
  */
-export type WalkaboutHaptic = 'step' | 'complete' | 'skip';
+export type ShowOffHaptic = 'step' | 'complete' | 'skip';
 
 /** Areas the tooltip must stay clear of, such as the notch and home indicator. */
-export type WalkaboutInsets = {
+export type ShowOffInsets = {
   top: number;
   right: number;
   bottom: number;

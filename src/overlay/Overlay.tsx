@@ -22,7 +22,7 @@ import {
   type Hole,
   type Size,
 } from '../geometry/geometry';
-import type { Rect, Step, WalkaboutMotion } from '../types';
+import type { Rect, Step, ShowOffMotion } from '../types';
 
 /**
  * Built on first use rather than at import, so an app's tests can import
@@ -47,7 +47,7 @@ function easing() {
 }
 
 /** Fades out and shrinks a view as it unmounts. None when `exit` is 0. */
-function leave(motion: WalkaboutMotion) {
+function leave(motion: ShowOffMotion) {
   const { exit, scale } = motion;
   if (!exit) return undefined;
   return () => {
@@ -111,7 +111,7 @@ export function Overlay({ phase, size, core, look }: Props) {
       {open ? (
         <Bands cut={cut} size={size} />
       ) : (
-        <View style={StyleSheet.absoluteFill} testID="walkabout-blocker" />
+        <View style={StyleSheet.absoluteFill} testID="show-off-blocker" />
       )}
       {shown ? (
         <Placed
@@ -159,7 +159,7 @@ function Spotlight({
   size: Size;
   color: string;
   ring: string | undefined;
-  motion: WalkaboutMotion;
+  motion: ShowOffMotion;
 }) {
   const AnimatedPath = animatedPath();
   const start = cut ?? closed(size);
@@ -212,7 +212,7 @@ function Spotlight({
         <AnimatedPath animatedProps={path} fill={color} fillRule="evenodd" />
         {ring ? (
           <AnimatedPath
-            testID="walkabout-ring"
+            testID="show-off-ring"
             animatedProps={outline}
             fill="none"
             stroke={ring}
@@ -237,7 +237,7 @@ function Bands({ cut, size }: { cut: Hole; size: Size }) {
   return bands.map((band, index) => (
     <View
       key={index}
-      testID="walkabout-band"
+      testID="show-off-band"
       style={[
         styles.band,
         {
@@ -328,7 +328,7 @@ function Placed({
     >
       {caret ? (
         <View
-          testID="walkabout-caret"
+          testID="show-off-caret"
           style={[
             styles.caret,
             {

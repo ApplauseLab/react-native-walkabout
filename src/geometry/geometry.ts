@@ -1,4 +1,4 @@
-import type { Rect, Step, WalkaboutInsets } from '../types';
+import type { Rect, Step, ShowOffInsets } from '../types';
 
 export type Hole = Rect & { radius: number };
 export type Size = { width: number; height: number };
@@ -8,7 +8,7 @@ const GAP = 12;
 const MARGIN = 12;
 
 /** The area a tooltip may use: the layer minus insets and a margin. */
-export function bounds(size: Size, insets: WalkaboutInsets): Rect {
+export function bounds(size: Size, insets: ShowOffInsets): Rect {
   return {
     x: insets.left + MARGIN,
     y: insets.top + MARGIN,

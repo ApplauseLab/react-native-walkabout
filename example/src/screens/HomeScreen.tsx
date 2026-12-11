@@ -2,17 +2,17 @@ import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useWalkabout, useWalkaboutTarget } from 'react-native-walkabout';
+import { useShowOff, useShowOffTarget } from '@applauselab/show-off';
 import type { RootStack } from '../App';
 import { Button } from './Button';
 import { Sheet, SheetContext } from './Sheet';
 
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStack>>();
-  const walkabout = useWalkabout();
+  const showOff = useShowOff();
   const sheet = useContext(SheetContext);
-  const create = useWalkaboutTarget('create');
-  const details = useWalkaboutTarget('open-details');
+  const create = useShowOffTarget('create');
+  const details = useShowOffTarget('open-details');
 
   return (
     <View style={styles.screen}>
@@ -20,7 +20,7 @@ export function HomeScreen() {
       <Button
         label="Start tour"
         testID="start-tour"
-        onPress={() => walkabout.start('welcome')}
+        onPress={() => showOff.start('welcome')}
       />
       <Button
         ref={details}

@@ -39,7 +39,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     app.reactNativeFactory?.startReactNative(
-      withModuleName: "WalkaboutExample",
+      withModuleName: "ShowOffExample",
       in: window,
       launchOptions: nil
     )

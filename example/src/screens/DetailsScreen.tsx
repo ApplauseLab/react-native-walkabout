@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { useWalkaboutTarget } from 'react-native-walkabout';
+import { useShowOffTarget } from '@applauselab/show-off';
 
 export function DetailsScreen() {
-  const card = useWalkaboutTarget('details-card');
+  const card = useShowOffTarget('details-card');
   return (
     <View style={styles.screen}>
       <View ref={card} style={styles.card}>
