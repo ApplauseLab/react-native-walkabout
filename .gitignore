@@ -4,6 +4,9 @@
 
 # XDE
 .expo/
+example-expo/dist/
+example-expo/ios/
+example-expo/android/
 
 # VSCode
 .vscode/

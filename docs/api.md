@@ -149,3 +149,19 @@ Returns a `ShowOffNavigation` for React Navigation 6 or 7. `ref` is the
 container ref (`createNavigationContainerRef()`, `useNavigationContainerRef()`)
 or a ref object holding one (`createRef()`, `useRef()`). A ref object is read
 on every call, so a container that mounts late or remounts keeps working.
+
+## `@applauselab/show-off/expo-router`
+
+### `useExpoRouterNavigation()`
+
+Returns a stable `ShowOffNavigation` for Expo Router 58 on iOS and Android.
+Call it in the root layout and pass its result to `ShowOffProvider`.
+
+- `screen: '/settings'` uses the public path. Specify `/(group)/settings`
+  when the group matters, and `/` for the index route.
+- `screen: { name: '/users/[id]', params: { id: '42' } }` supplies dynamic
+  segments. For a catch-all segment such as `[...parts]`, pass an array of
+  strings. Different path parameter values identify different screens.
+- Search parameters and fragments are forwarded when navigating. They do
+  not affect focus: a step on an already focused path does not navigate
+  again just to change its query or fragment.

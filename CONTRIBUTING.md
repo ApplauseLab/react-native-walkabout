@@ -24,6 +24,9 @@ yarn example e2e     # Maestro, with the example app running
 CI runs everything except Maestro. Run the Maestro flow before changing
 navigation, hosts or the overlay.
 
+For Expo Router changes, see the [Expo example](./example-expo). Its CI job
+installs the packed library and checks iOS and Android production bundles.
+
 ## Where code goes
 
 - `src/engine` and `src/geometry` are plain TypeScript with no React. Tour

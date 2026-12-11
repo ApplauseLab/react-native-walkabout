@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Show-Off Expo Example",
+    "slug": "show-off-expo-example",
+    "scheme": "showoff-expo",
+    "platforms": ["ios", "android"],
+    "ios": { "bundleIdentifier": "ai.applauselab.showoff.example" },
+    "android": { "package": "ai.applauselab.showoff.example" },
+    "plugins": ["expo-router"]
+  }
+}

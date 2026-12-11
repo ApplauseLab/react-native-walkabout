@@ -1,0 +1,5 @@
+{
+  "main": "../lib/module/navigation/expo-router.js",
+  "types": "../lib/typescript/src/navigation/expo-router.d.ts",
+  "react-native": "../src/navigation/expo-router.ts"
+}

@@ -38,3 +38,29 @@ jobs:
 
       - name: Check package
         run: yarn check:package
+
+  expo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install the packed library in the Expo example
+        run: |
+          artifacts="$(mktemp -d "$RUNNER_TEMP/show-off.XXXXXX")"
+          npm pack --pack-destination "$artifacts"
+          npm --prefix example-expo ci
+          npm --prefix example-expo install --no-save "$artifacts"/*.tgz
+
+      - name: Check the Expo SDK dependencies
+        working-directory: example-expo
+        run: npm run doctor
+
+      - name: Typecheck and bundle for iOS and Android
+        working-directory: example-expo
+        run: |
+          npm run typecheck
+          npm run export

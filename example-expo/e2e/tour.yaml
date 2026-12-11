@@ -1,0 +1,38 @@
+appId: ai.applauselab.showoff.example
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Start tour once
+    timeout: 60000
+- tapOn: Start tour once
+- assertVisible: Welcome to Show-Off
+- tapOn:
+    id: show-off-next
+- assertVisible: Another tab
+- tapOn:
+    id: show-off-next
+- assertVisible: A dynamic route
+- tapOn:
+    id: show-off-next
+- assertVisible: Inside a bottom sheet
+- assertVisible:
+    id: show-off-caret
+- tapOn:
+    id: show-off-next
+- assertVisible: Inside a native modal
+- assertVisible:
+    id: show-off-caret
+- tapOn:
+    id: show-off-next
+- assertNotVisible: Inside a native modal
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: Start tour once
+    timeout: 60000
+- tapOn: Start tour once
+- assertVisible: Tour already completed
+- assertNotVisible: Welcome to Show-Off
+- tapOn: Replay tour
+- assertVisible: Welcome to Show-Off
