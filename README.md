@@ -32,7 +32,47 @@ Requires React Native 0.76 or later with the New Architecture,
 `react-native-reanimated` 3.16 or later and `react-native-svg` 15 or later.
 Tested with React Native 0.85, Reanimated 4.4 and React Navigation 6 and 7.
 
-## Quick start
+### Expo
+
+Expo Router support is available in Show-Off 0.4.0 and later. The example runs
+in Expo Go on iOS and Android with Expo SDK 58. Show-Off needs no config plugin.
+
+Let Expo choose native dependency versions for your SDK:
+
+```sh
+npm install @applauselab/show-off
+npx expo install react-native-reanimated react-native-worklets react-native-svg
+```
+
+In an Expo Router app, wrap the navigator in `app/_layout.tsx`:
+
+```tsx
+import { Stack } from 'expo-router/stack';
+import { defineTour, ShowOffProvider } from '@applauselab/show-off';
+import { useExpoRouterNavigation } from '@applauselab/show-off/expo-router';
+
+const welcome = defineTour({
+  id: 'welcome',
+  version: 1,
+  steps: [{ id: 'settings', screen: '/settings', title: 'Your settings' }],
+});
+
+export default function RootLayout() {
+  const navigation = useExpoRouterNavigation();
+
+  return (
+    <ShowOffProvider tours={[welcome]} navigation={navigation}>
+      <Stack />
+    </ShowOffProvider>
+  );
+}
+```
+
+In a route, call `useShowOff().start('welcome')` from an event handler to start
+the tour. See the [Expo guide](https://github.com/ApplauseLab/show-off/blob/main/docs/guide.md#expo-router)
+for dynamic routes, safe-area insets, native modals, and saving progress.
+
+## React Navigation quick start
 
 ```tsx
 import {
@@ -101,6 +141,8 @@ function HomeScreen() {
 - [Guide](https://github.com/ApplauseLab/show-off/blob/main/docs/guide.md): navigation, lists, sheets and modals, actions, saving, analytics, theming.
 - [API reference](https://github.com/ApplauseLab/show-off/blob/main/docs/api.md)
 - [Example app](https://github.com/ApplauseLab/show-off/tree/main/example) with a Maestro flow covering every feature.
+- [Expo Router example](https://github.com/ApplauseLab/show-off/tree/main/example-expo)
+  with a tour across tabs, a dynamic route, a bottom sheet, and a native modal.
 
 ## Credits
 

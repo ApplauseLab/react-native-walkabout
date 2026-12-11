@@ -44,6 +44,83 @@ or a ref object holding it (`createRef()`, `useRef()`).
 Pass the safe-area insets (`useSafeAreaInsets()` in a component above the
 provider) so tooltips stay clear of the notch and home indicator.
 
+## Expo Router
+
+Install Show-Off and use the Expo CLI to install SDK-compatible native
+dependencies:
+
+```sh
+npm install @applauselab/show-off
+npx expo install react-native-reanimated react-native-worklets react-native-svg
+```
+
+For Expo SDK 58, add the provider in `app/_layout.tsx` around Expo Router's
+`Stack` or `Slot`. Keep the navigator mounted on the first render. There is no
+extra `NavigationContainer` to create.
+
+```tsx
+import { Stack } from 'expo-router/stack';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { defineTour, ShowOffProvider } from '@applauselab/show-off';
+import { useExpoRouterNavigation } from '@applauselab/show-off/expo-router';
+
+const welcome = defineTour({
+  id: 'welcome',
+  version: 1,
+  steps: [
+    { id: 'home', screen: '/', target: 'home-card', title: 'Welcome' },
+    {
+      id: 'profile',
+      screen: { name: '/users/[id]', params: { id: 'me' } },
+      target: 'profile-card',
+      title: 'Your profile',
+    },
+  ],
+});
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <TourLayout />
+    </SafeAreaProvider>
+  );
+}
+
+function TourLayout() {
+  const navigation = useExpoRouterNavigation();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <ShowOffProvider tours={[welcome]} navigation={navigation} insets={insets}>
+      <Stack />
+    </ShowOffProvider>
+  );
+}
+```
+
+Register each target in its route file with `useShowOffTarget`. Use absolute
+paths: `/` identifies the root `index.tsx`, `/settings` identifies a Settings
+route, and `/(admin)/settings` selects a specific branch if two route groups
+share the same path. For a route presented as a native modal, wrap the
+route's content in `ShowOffHost`.
+
+To save progress with Expo SQLite, install `expo-sqlite` with `npx expo install
+expo-sqlite`, then pass this object as the provider's `storage` prop:
+
+```ts
+import Storage from 'expo-sqlite/kv-store';
+import type { ShowOffStorage } from '@applauselab/show-off';
+
+const storage: ShowOffStorage = {
+  get: (key) => Storage.getItem(key),
+  set: (key, value) => Storage.setItem(key, value),
+};
+```
+
+See the [Expo example](../example-expo) for storage, haptics, and bottom sheets
+in a complete app. Expo apps using React Navigation directly can use
+[`reactNavigation(ref)`](#steps-on-other-screens).
+
 ## Targets
 
 Attach `useShowOffTarget(id)` to a host view: `View`, `Pressable`, `Text`.
