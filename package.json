@@ -1,6 +1,6 @@
 {
   "name": "@applauselab/show-off",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Guided tours for React Native that move between screens, modals and bottom sheets",
   "type": "commonjs",
   "main": "./lib/module/index.js",
