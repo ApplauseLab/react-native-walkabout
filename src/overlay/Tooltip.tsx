@@ -8,7 +8,7 @@ import {
   type HostInstance,
 } from 'react-native';
 import { LookContext } from '../context';
-import type { TooltipProps, WalkaboutButtonProps } from '../types';
+import type { TooltipProps, ShowOffButtonProps } from '../types';
 
 /** The built-in tooltip: title, body, progress, Skip, Back and Next. */
 export function Tooltip({
@@ -78,7 +78,7 @@ export function Tooltip({
               variant="secondary"
               label={labels.skip}
               onPress={skip}
-              testID="walkabout-skip"
+              testID="show-off-skip"
             />
           )}
           {index > 0 ? (
@@ -87,7 +87,7 @@ export function Tooltip({
               variant="secondary"
               label={labels.back}
               onPress={back}
-              testID="walkabout-back"
+              testID="show-off-back"
             />
           ) : null}
           {manual ? (
@@ -96,7 +96,7 @@ export function Tooltip({
               variant={step.action ? 'secondary' : 'primary'}
               label={last ? labels.done : labels.next}
               onPress={next}
-              testID="walkabout-next"
+              testID="show-off-next"
             />
           ) : null}
         </View>
@@ -108,7 +108,7 @@ export function Tooltip({
             variant="primary"
             label={step.action.label}
             onPress={act}
-            testID="walkabout-action"
+            testID="show-off-action"
           />
         </View>
       ) : null}
@@ -117,7 +117,7 @@ export function Tooltip({
 }
 
 /** The built-in button: a pill in the accent colour, or plain text. */
-function Action({ variant, label, onPress, testID }: WalkaboutButtonProps) {
+function Action({ variant, label, onPress, testID }: ShowOffButtonProps) {
   const look = useContext(LookContext);
   if (!look) return null;
   const { theme } = look;

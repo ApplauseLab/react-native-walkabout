@@ -31,9 +31,9 @@ const navigation = reactNavigation(navigationRef);
 function Tours({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <WalkaboutProvider tours={tours} navigation={navigation} insets={insets}>
+    <ShowOffProvider tours={tours} navigation={navigation} insets={insets}>
       {children}
-    </WalkaboutProvider>
+    </ShowOffProvider>
   );
 }
 ```
@@ -46,11 +46,11 @@ provider) so tooltips stay clear of the notch and home indicator.
 
 ## Targets
 
-Attach `useWalkaboutTarget(id)` to a host view: `View`, `Pressable`, `Text`.
+Attach `useShowOffTarget(id)` to a host view: `View`, `Pressable`, `Text`.
 A custom component needs to forward the ref to one of these.
 
 ```tsx
-const ref = useWalkaboutTarget('upload');
+const ref = useShowOffTarget('upload');
 return <Pressable ref={ref} onPress={upload} />;
 ```
 
@@ -59,7 +59,7 @@ mounted, for example), the newest one wins and a development warning is shown.
 Give shared components an id per screen.
 
 Outside a provider both hooks are inactive: targets are not registered and
-`useWalkabout()` returns controls that do nothing (`start` warns in
+`useShowOff()` returns controls that do nothing (`start` warns in
 development). Screens therefore render in their own tests.
 
 ## Steps on other screens
@@ -92,7 +92,7 @@ wait for the screen begins, so starting a tour from the root of the app is
 safe.
 
 Other navigation libraries need an object with `navigate`, `focused` and
-`subscribe`, and optionally `ready`; see `WalkaboutNavigation` in the
+`subscribe`, and optionally `ready`; see `ShowOffNavigation` in the
 [API](./api.md).
 
 ## Steps only some users have
@@ -120,7 +120,7 @@ Pass the list's ref so the tour can scroll a target into view:
 
 ```tsx
 const list = useRef<FlatList<Item>>(null);
-const ref = useWalkaboutTarget('first-task', { scroll: list });
+const ref = useShowOffTarget('first-task', { scroll: list });
 ```
 
 The row must be rendered. For a virtualized list, target a row near the top
@@ -130,7 +130,7 @@ or raise `initialNumToRender`.
 
 Sheets that render through a portal, such as `@gorhom/bottom-sheet`'s
 `BottomSheetModal`, need nothing extra as long as their provider is inside
-`WalkaboutProvider`. Open the sheet in the step's `before`:
+`ShowOffProvider`. Open the sheet in the step's `before`:
 
 ```ts
 { id: 'filters', screen: 'Feed', target: 'filters-apply', title: 'Filters', before: () => sheet.current?.present() }
@@ -142,15 +142,15 @@ signal is aborted if the user moves on first; a rejection ends the tour.
 ## Native modals
 
 A React Native `<Modal>` or a native-stack screen with `presentation: 'modal'`
-renders above the provider. Wrap its content in `WalkaboutHost` so the tour
+renders above the provider. Wrap its content in `ShowOffHost` so the tour
 draws there while it is open:
 
 ```tsx
 function ShareScreen() {
   return (
-    <WalkaboutHost>
+    <ShowOffHost>
       <ShareContent />
-    </WalkaboutHost>
+    </ShowOffHost>
   );
 }
 ```
@@ -193,14 +193,14 @@ A custom tooltip receives `act()` to run it.
 Pass a storage with `get` and `set`, synchronous or asynchronous:
 
 ```ts
-const storage: WalkaboutStorage = {
+const storage: ShowOffStorage = {
   get: (key) => mmkv.getString(key),
   set: (key, value) => mmkv.set(key, value),
 };
 ```
 
 Each tour saves its version, its status and the current step under
-`walkabout:<tour id>`. Then:
+`show-off:<tour id>`. Then:
 
 - `start(id)` resumes an unfinished tour at its step.
 - `start(id, { once: true })` does nothing if the tour was completed or skipped.
@@ -229,7 +229,7 @@ analytics call can handle them all:
 ## Theming
 
 ```tsx
-<WalkaboutProvider
+<ShowOffProvider
   theme={{
     backdrop: 'rgba(0, 14, 27, 0.72)',
     surface: '#141933',
@@ -261,7 +261,7 @@ component. It gets each button's `role` (`next`, `back`, `skip`, `action`),
 `variant` (`primary` or `secondary`), `label`, `onPress` and `testID`:
 
 ```tsx
-function TourButton({ variant, label, onPress, testID }: WalkaboutButtonProps) {
+function TourButton({ variant, label, onPress, testID }: ShowOffButtonProps) {
   return (
     <Button
       kind={variant === 'primary' ? 'filled' : 'text'}
@@ -272,7 +272,7 @@ function TourButton({ variant, label, onPress, testID }: WalkaboutButtonProps) {
   );
 }
 
-<WalkaboutProvider button={TourButton} />;
+<ShowOffProvider button={TourButton} />;
 ```
 
 Or replace the tooltip entirely with `tooltip={MyTooltip}`; it receives
@@ -286,7 +286,7 @@ its target, and both fade out when the tour moves on or ends. Change any part
 with `motion`, or turn it all off with `motion={false}`:
 
 ```tsx
-<WalkaboutProvider motion={{ enter: 400, offset: 16, scale: 0.9 }} />
+<ShowOffProvider motion={{ enter: 400, offset: 16, scale: 0.9 }} />
 ```
 
 Durations are in milliseconds, and 0 turns that part off. Reanimated makes
@@ -299,7 +299,7 @@ can play them with the library you already use:
 ```tsx
 import * as Haptics from 'expo-haptics';
 
-<WalkaboutProvider
+<ShowOffProvider
   haptics={(kind) =>
     kind === 'step'
       ? Haptics.selectionAsync()
@@ -324,18 +324,18 @@ The package ships ES modules, so Jest must transform it. Add it to
 
 ```js
 transformIgnorePatterns: [
-  'node_modules/(?!(react-native|@react-native|react-native-walkabout)/)',
+  'node_modules/(?!(react-native|@react-native|@applauselab/show-off)/)',
 ],
 ```
 
 The library uses Reanimated and react-native-svg; your existing mocks for
-them are enough. Outside a provider, `useWalkaboutTarget` does nothing, so
+them are enough. Outside a provider, `useShowOffTarget` does nothing, so
 screens can be tested on their own.
 
 ### End to end
 
-The built-in tooltip's buttons have the test IDs `walkabout-next`,
-`walkabout-back` and `walkabout-skip`. While a step is shown the app behind it
+The built-in tooltip's buttons have the test IDs `show-off-next`,
+`show-off-back` and `show-off-skip`. While a step is shown the app behind it
 is hidden from accessibility, so assert on the tooltip's text rather than on
 the app. The example app's [Maestro flow](../example/e2e/tour.yaml) shows a
 full tour under test.

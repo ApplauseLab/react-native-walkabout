@@ -3,12 +3,12 @@ import type { Engine } from './engine/engine';
 import type { Hosts } from './hosts/hosts';
 import type { Targets } from './targets/targets';
 import type {
-  WalkaboutButton,
-  WalkaboutInsets,
-  WalkaboutLabels,
-  WalkaboutMotion,
-  WalkaboutTheme,
-  WalkaboutTooltip,
+  ShowOffButton,
+  ShowOffInsets,
+  ShowOffLabels,
+  ShowOffMotion,
+  ShowOffTheme,
+  ShowOffTooltip,
 } from './types';
 
 /** Created once per provider and never replaced, so targets never re-render. */
@@ -16,13 +16,13 @@ export type Core = { engine: Engine; targets: Targets; hosts: Hosts };
 
 /** What the overlay draws with. Changes with the provider's props. */
 export type Look = {
-  theme: WalkaboutTheme;
-  labels: WalkaboutLabels;
-  tooltip: WalkaboutTooltip;
+  theme: ShowOffTheme;
+  labels: ShowOffLabels;
+  tooltip: ShowOffTooltip;
   /** Undefined draws the built-in buttons. */
-  button: WalkaboutButton | undefined;
-  insets: WalkaboutInsets;
-  motion: WalkaboutMotion;
+  button: ShowOffButton | undefined;
+  insets: ShowOffInsets;
+  motion: ShowOffMotion;
 };
 
 export const CoreContext = createContext<Core | null>(null);

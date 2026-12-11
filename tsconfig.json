@@ -2,17 +2,17 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "react-native-walkabout": [
+      "@applauselab/show-off": [
         "./src/index"
       ],
-      "react-native-walkabout/react-navigation": [
+      "@applauselab/show-off/react-navigation": [
         "./src/navigation/react-navigation"
       ]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "customConditions": [
-      "react-native-walkabout-source",
+      "show-off-source",
       "react-native-strict-api"
     ],
     "esModuleInterop": true,

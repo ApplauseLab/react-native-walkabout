@@ -1,5 +1,5 @@
 {
-  "name": "react-native-walkabout",
+  "name": "@applauselab/show-off",
   "version": "0.2.0",
   "description": "Guided tours for React Native that move between screens, modals and bottom sheets",
   "type": "commonjs",
@@ -7,12 +7,12 @@
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
     ".": {
-      "react-native-walkabout-source": "./src/index.tsx",
+      "show-off-source": "./src/index.tsx",
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
     "./react-navigation": {
-      "react-native-walkabout-source": "./src/navigation/react-navigation.ts",
+      "show-off-source": "./src/navigation/react-navigation.ts",
       "types": "./lib/typescript/src/navigation/react-navigation.d.ts",
       "default": "./lib/module/navigation/react-navigation.js"
     },
@@ -27,7 +27,7 @@
     "!**/.*"
   ],
   "scripts": {
-    "example": "yarn workspace react-native-walkabout-example",
+    "example": "yarn workspace show-off-example",
     "clean": "del-cli lib",
     "prepare": "bob build",
     "typecheck": "tsc",
@@ -36,6 +36,7 @@
     "check:package": "publint && attw --pack . --profile esm-only --ignore-rules cjs-resolves-to-esm"
   },
   "keywords": [
+    "show-off",
     "react-native",
     "tour",
     "product-tour",
@@ -48,14 +49,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ApplauseLab/react-native-walkabout.git"
+    "url": "git+https://github.com/ApplauseLab/show-off.git"
   },
   "author": "Kalin Stoev <kstoev9316@gmail.com> (https://github.com/ddxkalin)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/ApplauseLab/react-native-walkabout/issues"
+    "url": "https://github.com/ApplauseLab/show-off/issues"
   },
-  "homepage": "https://github.com/ApplauseLab/react-native-walkabout#readme",
+  "homepage": "https://github.com/ApplauseLab/show-off#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },

@@ -5,7 +5,7 @@ export type Layer = { key: number; origin: Point; size: Size };
 
 /**
  * Views the tour can be drawn in: the provider's own, always at the bottom,
- * and any `WalkaboutHost` inside a native modal. The last one mounted draws.
+ * and any `ShowOffHost` inside a native modal. The last one mounted draws.
  */
 export class Hosts {
   #layers: readonly Layer[] = [];

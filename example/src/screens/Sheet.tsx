@@ -1,7 +1,7 @@
 import { createContext, useContext, type RefObject } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
-import { useWalkaboutTarget } from 'react-native-walkabout';
+import { useShowOffTarget } from '@applauselab/show-off';
 import { Button } from './Button';
 
 export const SheetContext =
@@ -9,7 +9,7 @@ export const SheetContext =
 
 export function Sheet() {
   const sheet = useContext(SheetContext);
-  const action = useWalkaboutTarget('sheet-action');
+  const action = useShowOffTarget('sheet-action');
   return (
     <BottomSheetModal ref={sheet} snapPoints={['40%']}>
       <BottomSheetView style={styles.content}>

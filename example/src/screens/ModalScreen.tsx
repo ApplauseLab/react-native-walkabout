@@ -1,20 +1,20 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { WalkaboutHost, useWalkaboutTarget } from 'react-native-walkabout';
+import { ShowOffHost, useShowOffTarget } from '@applauselab/show-off';
 import { Button } from './Button';
 
 /** A native modal renders above the provider, so it hosts the tour itself. */
 export function ModalScreen() {
   return (
-    <WalkaboutHost>
+    <ShowOffHost>
       <Content />
-    </WalkaboutHost>
+    </ShowOffHost>
   );
 }
 
 function Content() {
   const navigation = useNavigation();
-  const action = useWalkaboutTarget('modal-action');
+  const action = useShowOffTarget('modal-action');
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>A native modal</Text>

@@ -1,4 +1,4 @@
-import type { Tour, WalkaboutStorage } from '../types';
+import type { Tour, ShowOffStorage } from '../types';
 
 export type Progress = {
   status: 'active' | 'complete' | 'skip';
@@ -8,12 +8,12 @@ export type Progress = {
 type Saved = Progress & { version: number };
 
 export function key(tour: Tour): string {
-  return `walkabout:${tour.id}`;
+  return `show-off:${tour.id}`;
 }
 
 /** Reads a tour's progress. Anything unreadable or from another version counts as none. */
 export async function load(
-  storage: WalkaboutStorage | undefined,
+  storage: ShowOffStorage | undefined,
   tour: Tour
 ): Promise<Progress | null> {
   if (!storage) return null;
@@ -28,7 +28,7 @@ export async function load(
 
 /** Saves without waiting: a failed write must not block or end a tour. */
 export function save(
-  storage: WalkaboutStorage | undefined,
+  storage: ShowOffStorage | undefined,
   tour: Tour,
   progress: Progress
 ): void {
@@ -37,7 +37,7 @@ export function save(
   Promise.resolve()
     .then(() => storage.set(key(tour), JSON.stringify(value)))
     .catch((error: unknown) => {
-      if (__DEV__) console.warn('[walkabout] Could not save progress', error);
+      if (__DEV__) console.warn('[show-off] Could not save progress', error);
     });
 }
 

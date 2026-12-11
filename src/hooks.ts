@@ -17,7 +17,7 @@ import type { Step } from './types';
  * prop of any component under any React Native types, including
  * `Animated.View`; the view is checked when it mounts instead.
  */
-export type WalkaboutTargetRef = (node: unknown) => void;
+export type ShowOffTargetRef = (node: unknown) => void;
 
 /**
  * Marks a view as a tour target. Attach the returned ref to a host view
@@ -25,10 +25,10 @@ export type WalkaboutTargetRef = (node: unknown) => void;
  * ref to one. Pass `scroll` when the view sits in a ScrollView or FlatList,
  * so the tour can scroll it into view.
  */
-export function useWalkaboutTarget(
+export function useShowOffTarget(
   id: string,
   options?: { scroll?: RefObject<Scrollable | null> }
-): WalkaboutTargetRef {
+): ShowOffTargetRef {
   const core = useContext(CoreContext);
   const node = useRef<Measurable | null>(null);
   const scroll = options?.scroll;
@@ -46,7 +46,7 @@ export function useWalkaboutTarget(
       node.current = null;
       if (__DEV__) {
         console.warn(
-          `[walkabout] The target "${id}" is not a host view. Attach it to a View, or forward the ref to one.`
+          `[show-off] The target "${id}" is not a host view. Attach it to a View, or forward the ref to one.`
         );
       }
     },
@@ -63,7 +63,7 @@ function measurable(value: unknown): value is Measurable {
   );
 }
 
-export type WalkaboutControls = {
+export type ShowOffControls = {
   /**
    * Starts a tour, resuming saved progress. With `once`, a tour already
    * completed or skipped at its current version does not start. With
@@ -86,7 +86,7 @@ export type WalkaboutControls = {
 };
 
 /** Starts and controls tours, and reports the current step. */
-export function useWalkabout(): WalkaboutControls {
+export function useShowOff(): ShowOffControls {
   const engine = useContext(CoreContext)?.engine;
   const phase = useSyncExternalStore(
     engine?.subscribe ?? subscribeNothing,
@@ -117,11 +117,11 @@ const ignore = () => {};
  * Outside a provider (a screen rendered on its own in a test, say) controls
  * do nothing, so a screen with a "Replay tour" button still renders.
  */
-const INACTIVE: WalkaboutControls = {
+const INACTIVE: ShowOffControls = {
   start: async (id) => {
     if (__DEV__) {
       console.warn(
-        `[walkabout] start("${id}") was called outside WalkaboutProvider and did nothing.`
+        `[show-off] start("${id}") was called outside ShowOffProvider and did nothing.`
       );
     }
     return false;

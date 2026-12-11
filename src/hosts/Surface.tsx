@@ -34,9 +34,7 @@ export function Surface({
   const look = useContext(LookContext);
   if (!core || !look) {
     if (__DEV__)
-      console.warn(
-        '[walkabout] WalkaboutHost must be inside WalkaboutProvider'
-      );
+      console.warn('[show-off] ShowOffHost must be inside ShowOffProvider');
     return children;
   }
   return (
@@ -116,7 +114,7 @@ function Layer({
       ref={view}
       style={styles.fill}
       collapsable={false}
-      testID={root ? 'walkabout-root' : 'walkabout-host'}
+      testID={root ? 'show-off-root' : 'show-off-host'}
       onLayout={measure}
       {...(listening
         ? {

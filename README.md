@@ -1,12 +1,12 @@
-# react-native-walkabout
+# Show-Off
 
 Guided tours for React Native that move between screens, modals and bottom sheets.
 
 <p>
-  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/home-card.png" width="200" alt="A Home card highlighted, with a tooltip below it" />
-  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/plus-menu.png" width="200" alt="A menu opened by the tour and highlighted" />
-  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/press-step.png" width="200" alt="A step asking the user to press the real control" />
-  <img src="https://raw.githubusercontent.com/ApplauseLab/react-native-walkabout/main/docs/images/other-screen.png" width="200" alt="A step on another screen the tour navigated to" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/images/home-card.png" width="200" alt="A Home card highlighted, with a tooltip below it" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/images/plus-menu.png" width="200" alt="A menu opened by the tour and highlighted" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/images/press-step.png" width="200" alt="A step asking the user to press the real control" />
+  <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/images/other-screen.png" width="200" alt="A step on another screen the tour navigated to" />
 </p>
 
 <sub>Running in <a href="https://xheal.ai">xHeal</a>, by <a href="https://applauselab.ai">ApplauseLab</a>.</sub>
@@ -15,13 +15,17 @@ Guided tours for React Native that move between screens, modals and bottom sheet
 
 Most tour libraries highlight controls on one screen. Real onboarding crosses
 tabs, pushed screens, sheets and modals, and waits for the user to try things.
-Walkabout navigates to each step's screen, waits until the control has
+Show-Off navigates to each step's screen, waits until the control has
 settled, scrolls it into view and keeps the highlight on it as the layout moves.
 
 ## Install
 
 ```sh
-npm install react-native-walkabout
+npm install @applauselab/show-off
+# or
+yarn add @applauselab/show-off
+# or
+bun add @applauselab/show-off
 ```
 
 Requires React Native 0.76 or later with the New Architecture,
@@ -32,12 +36,12 @@ Tested with React Native 0.85, Reanimated 4.4 and React Navigation 6 and 7.
 
 ```tsx
 import {
-  WalkaboutProvider,
+  ShowOffProvider,
   defineTour,
-  useWalkabout,
-  useWalkaboutTarget,
-} from 'react-native-walkabout';
-import { reactNavigation } from 'react-native-walkabout/react-navigation';
+  useShowOff,
+  useShowOffTarget,
+} from '@applauselab/show-off';
+import { reactNavigation } from '@applauselab/show-off/react-navigation';
 
 const welcome = defineTour({
   id: 'welcome',
@@ -62,7 +66,7 @@ const welcome = defineTour({
 });
 
 <SafeAreaProvider>
-  <WalkaboutProvider
+  <ShowOffProvider
     tours={[welcome]}
     navigation={reactNavigation(navigationRef)}
     insets={insets}
@@ -70,12 +74,12 @@ const welcome = defineTour({
     <NavigationContainer ref={navigationRef}>
       <RootStack />
     </NavigationContainer>
-  </WalkaboutProvider>
+  </ShowOffProvider>
 </SafeAreaProvider>;
 
 function HomeScreen() {
-  const create = useWalkaboutTarget('create');
-  const { start } = useWalkabout();
+  const create = useShowOffTarget('create');
+  const { start } = useShowOff();
   useEffect(() => void start('welcome', { once: true }), [start]);
   return <Pressable ref={create} onPress={onCreate} />;
 }
@@ -94,9 +98,9 @@ function HomeScreen() {
 
 ## Documentation
 
-- [Guide](https://github.com/ApplauseLab/react-native-walkabout/blob/main/docs/guide.md): navigation, lists, sheets and modals, actions, saving, analytics, theming.
-- [API reference](https://github.com/ApplauseLab/react-native-walkabout/blob/main/docs/api.md)
-- [Example app](https://github.com/ApplauseLab/react-native-walkabout/tree/main/example) with a Maestro flow covering every feature.
+- [Guide](https://github.com/ApplauseLab/show-off/blob/main/docs/guide.md): navigation, lists, sheets and modals, actions, saving, analytics, theming.
+- [API reference](https://github.com/ApplauseLab/show-off/blob/main/docs/api.md)
+- [Example app](https://github.com/ApplauseLab/show-off/tree/main/example) with a Maestro flow covering every feature.
 
 ## Credits
 

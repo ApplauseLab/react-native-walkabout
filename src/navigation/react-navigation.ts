@@ -1,4 +1,4 @@
-import type { Screen, WalkaboutNavigation } from '../types';
+import type { Screen, ShowOffNavigation } from '../types';
 
 type State = {
   index?: number;
@@ -36,7 +36,7 @@ export type NavigationRef =
  * With a ref object, the container is read on every call, so a container
  * that mounts late or remounts (for example on a `key` change) keeps working.
  */
-export function reactNavigation(ref: NavigationRef): WalkaboutNavigation {
+export function reactNavigation(ref: NavigationRef): ShowOffNavigation {
   const listeners = new Set<() => void>();
   const attached: {
     container: NavigationContainerRefLike | null;

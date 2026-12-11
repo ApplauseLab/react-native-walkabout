@@ -16,11 +16,11 @@ import {
   type BottomSheetModal,
 } from '@gorhom/bottom-sheet';
 import {
-  WalkaboutProvider,
+  ShowOffProvider,
   defineTour,
-  type WalkaboutStorage,
-} from 'react-native-walkabout';
-import { reactNavigation } from 'react-native-walkabout/react-navigation';
+  type ShowOffStorage,
+} from '@applauselab/show-off';
+import { reactNavigation } from '@applauselab/show-off/react-navigation';
 import { HomeScreen } from './screens/HomeScreen';
 import { FeedScreen } from './screens/FeedScreen';
 import { DetailsScreen } from './screens/DetailsScreen';
@@ -40,7 +40,7 @@ const navigation = reactNavigation(navigationRef);
 
 /** In memory, so every launch starts fresh. Use MMKV or AsyncStorage in an app. */
 const memory = new Map<string, string>();
-const storage: WalkaboutStorage = {
+const storage: ShowOffStorage = {
   get: (key) => memory.get(key),
   set: (key, value) => {
     memory.set(key, value);
@@ -68,7 +68,7 @@ function Tour({ children }: { children: React.ReactNode }) {
           {
             id: 'hello',
             screen: 'Home',
-            title: 'Welcome to Walkabout',
+            title: 'Welcome to Show-Off',
             body: 'This tour crosses tabs, a stack, a bottom sheet and a native modal.',
           },
           {
@@ -115,7 +115,7 @@ function Tour({ children }: { children: React.ReactNode }) {
             screen: 'Modal',
             target: 'modal-action',
             title: 'Inside a native modal',
-            body: 'WalkaboutHost draws the tour above the modal.',
+            body: 'ShowOffHost draws the tour above the modal.',
             before: () => sheet.current?.dismiss(),
           },
           {
@@ -132,15 +132,15 @@ function Tour({ children }: { children: React.ReactNode }) {
 
   return (
     <SheetContext.Provider value={sheet}>
-      <WalkaboutProvider
+      <ShowOffProvider
         tours={tours}
         navigation={navigation}
         storage={storage}
         insets={insets}
-        onEvent={(event) => console.log('[walkabout]', event)}
+        onEvent={(event) => console.log('[show-off]', event)}
       >
         <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
-      </WalkaboutProvider>
+      </ShowOffProvider>
     </SheetContext.Provider>
   );
 }

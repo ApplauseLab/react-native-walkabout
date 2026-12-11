@@ -33,14 +33,14 @@ const MEASURE_TIMEOUT = 250;
  */
 const MIN_SIZE = 8;
 
-/** Targets registered by `useWalkaboutTarget`, by id. The latest registration wins. */
+/** Targets registered by `useShowOffTarget`, by id. The latest registration wins. */
 export class Targets {
   #entries = new Map<string, Entry>();
 
   add(id: string, entry: Entry): () => void {
     if (__DEV__ && this.#entries.get(id)?.ref.current) {
       console.warn(
-        `[walkabout] Two mounted views use the target "${id}". The latest one is highlighted.`
+        `[show-off] Two mounted views use the target "${id}". The latest one is highlighted.`
       );
     }
     this.#entries.set(id, entry);
