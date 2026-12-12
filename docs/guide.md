@@ -303,6 +303,20 @@ analytics call can handle them all:
 
 `stop` and `error` keep progress, so the next start resumes.
 
+### Diagnose a stalled step
+
+Pass `onDiagnostic={(event) => console.log(event)}` to the provider while
+debugging. A navigator that never becomes ready reports `navigation-not-ready`;
+a route that never focuses reports `screen-not-focused`. For a missing
+highlight, `target-not-registered` means Show-Off did not see a registration
+during the wait. `target-not-measurable` means it saw a registration but could
+not get a usable view rectangle. Check the target ID first, then whether its
+ref reaches a laid-out host view.
+
+The callback includes the tour ID, step ID, authored step index, elapsed wait
+in milliseconds, and target ID when relevant. It omits route parameters and
+view content. Diagnostics do not replace the existing `onEvent` events.
+
 ## Theming
 
 ```tsx

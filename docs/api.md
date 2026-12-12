@@ -10,6 +10,7 @@
 | `navigation` | `ShowOffNavigation`                 | Needed for steps with a `screen`.                |
 | `storage`    | `ShowOffStorage`                    | Saves progress. In memory without it.            |
 | `onEvent`    | `(event: ShowOffEvent) => void`     | Analytics.                                       |
+| `onDiagnostic` | `(event: ShowOffDiagnostic) => void` | Opt-in details about expired navigation or target waits. |
 | `theme`      | `Partial<ShowOffTheme>`             |                                                  |
 | `labels`     | `Partial<ShowOffLabels>`            | Texts of the built-in tooltip.                   |
 | `tooltip`    | `ComponentType<TooltipProps>`         | Replaces the built-in tooltip.                   |
@@ -73,6 +74,16 @@ type ShowOffEvent = ShowOffEventBase &
     | { type: 'action' }
     | { type: 'end'; reason: 'complete' | 'skip' | 'stop' }
     | { type: 'end'; reason: 'error'; error: unknown }
+  );
+
+type ShowOffDiagnostic = ShowOffEventBase &
+  { elapsedMs: number } &
+  (
+    | { reason: 'navigation-not-ready' | 'screen-not-focused' }
+    | {
+        reason: 'target-not-registered' | 'target-not-measurable';
+        target: string;
+      }
   );
 
 type ShowOffStorage = {

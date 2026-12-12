@@ -19,6 +19,7 @@ export type {
   Tour,
   ShowOffButton,
   ShowOffButtonProps,
+  ShowOffDiagnostic,
   ShowOffEvent,
   ShowOffEventBase,
   ShowOffFonts,

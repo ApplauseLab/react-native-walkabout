@@ -70,6 +70,17 @@ export type ShowOffEvent = ShowOffEventBase &
     | { type: 'end'; reason: 'error'; error: unknown }
   );
 
+/** An expired wait, reported separately from tour lifecycle events. */
+export type ShowOffDiagnostic = ShowOffEventBase & {
+  elapsedMs: number;
+} & (
+    | { reason: 'navigation-not-ready' | 'screen-not-focused' }
+    | {
+        reason: 'target-not-registered' | 'target-not-measurable';
+        target: string;
+      }
+  );
+
 /** Where progress is saved. Sync or async, e.g. MMKV, AsyncStorage or a server. */
 export type ShowOffStorage = {
   get(

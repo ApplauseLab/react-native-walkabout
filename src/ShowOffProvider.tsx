@@ -17,6 +17,7 @@ import { Targets } from './targets/targets';
 import type {
   Tour,
   ShowOffButton,
+  ShowOffDiagnostic,
   ShowOffEvent,
   ShowOffHaptic,
   ShowOffInsets,
@@ -36,6 +37,8 @@ export type ShowOffProviderProps = {
   /** Saves progress so tours resume and `once` works across launches. */
   storage?: ShowOffStorage;
   onEvent?: (event: ShowOffEvent) => void;
+  /** Receives expired waits for navigation and targets. Off by default. */
+  onDiagnostic?: (event: ShowOffDiagnostic) => void;
   theme?: Partial<ShowOffTheme>;
   labels?: Partial<ShowOffLabels>;
   /** Replaces the built-in tooltip. */
@@ -127,6 +130,8 @@ export function ShowOffProvider(props: ShowOffProviderProps) {
         return !layer || inside(rect, bounds(layer.size, insets));
       },
       reveal: (id) => targets.reveal(id),
+      registered: (id) => targets.has(id),
+      diagnostics: () => latest.current.onDiagnostic,
       navigation: () => latest.current.navigation,
       storage: () => latest.current.storage,
       emit: (event) => {
