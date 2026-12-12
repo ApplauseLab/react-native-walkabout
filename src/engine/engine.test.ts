@@ -4,6 +4,7 @@ import type {
   Screen,
   Tour,
   ShowOffEvent,
+  ShowOffDiagnostic,
   ShowOffNavigation,
 } from '../types';
 
@@ -29,6 +30,8 @@ function setup(
   const targets = new Map<string, Rect>([['fab', box]]);
   const storage = new Map(Object.entries(options.saved ?? {}));
   const events: ShowOffEvent[] = [];
+  const diagnostics: ShowOffDiagnostic[] = [];
+  const registered = new Set<string>();
   const listeners = new Set<() => void>();
   const route = { current: 'Home' };
   const waits: number[] = [];
@@ -68,6 +71,8 @@ function setup(
     probe: async (id) => targets.get(id) ?? null,
     visible: () => true,
     reveal: async () => false,
+    registered: (id) => registered.has(id) || targets.has(id),
+    diagnostics: () => (event) => diagnostics.push(event),
     navigation: () => navigation,
     storage: () => ({
       get: (key) => storage.get(key),
@@ -79,7 +84,17 @@ function setup(
   };
   const engine = new Engine(() => options.tours ?? [tour], platform);
   engines.push(engine);
-  return { engine, events, storage, targets, route, navigation, waits };
+  return {
+    engine,
+    events,
+    diagnostics,
+    registered,
+    storage,
+    targets,
+    route,
+    navigation,
+    waits,
+  };
 }
 
 /** Lets every pending promise and simulated frame run. */
@@ -109,6 +124,80 @@ async function eventually(check: () => boolean) {
 }
 
 describe('Engine', () => {
+  it.each([
+    ['never becomes ready', 'navigation-not-ready'],
+    ['never arrives', 'screen-not-focused'],
+  ] as const)('reports when navigation %s', async (scenario, reason) => {
+    const { engine, diagnostics, events, navigation } = setup({
+      tours: [{ ...tour, steps: [tour.steps[2]!] }],
+    });
+    navigation.navigate = () => {};
+    if (scenario === 'never becomes ready') navigation.ready = () => false;
+    await engine.start('welcome');
+    await eventually(() => engine.getSnapshot().status === 'idle');
+    expect(diagnostics).toEqual([
+      {
+        tour: 'welcome',
+        step: 'list',
+        index: 0,
+        reason,
+        elapsedMs: reason === 'screen-not-focused' ? TIMEOUT : 30000,
+      },
+    ]);
+    expect(events.at(-1)).toMatchObject({ type: 'end', reason: 'stop' });
+  });
+
+  it.each([false, true])(
+    'reports a missing optional target (registered: %s)',
+    async (mounted) => {
+      const { engine, diagnostics, registered, events } = setup({
+        tours: [
+          {
+            ...tour,
+            steps: [
+              {
+                id: 'target',
+                title: 'Target',
+                target: 'missing',
+                optional: true,
+              },
+              { id: 'next', title: 'Next' },
+            ],
+          },
+        ],
+      });
+      if (mounted) registered.add('missing');
+      await engine.start('welcome');
+      expect((await shown(engine)).index).toBe(1);
+      expect(diagnostics).toEqual([
+        {
+          tour: 'welcome',
+          step: 'target',
+          index: 0,
+          target: 'missing',
+          reason: mounted ? 'target-not-measurable' : 'target-not-registered',
+          elapsedMs: expect.any(Number),
+        },
+      ]);
+      expect(events.map((event) => event.type)).toEqual([
+        'start',
+        'missing',
+        'step',
+      ]);
+    }
+  );
+
+  it('does not report a canceled wait', async () => {
+    const { engine, diagnostics, navigation } = setup({
+      tours: [{ ...tour, steps: [tour.steps[2]!] }],
+    });
+    navigation.ready = () => false;
+    await engine.start('welcome');
+    engine.stop();
+    await settle();
+    expect(diagnostics).toEqual([]);
+  });
+
   it('runs a tour from start to completion', async () => {
     const { engine, events, storage } = setup();
     await engine.start('welcome');

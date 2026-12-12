@@ -49,6 +49,10 @@ export class Targets {
     };
   }
 
+  has(id: string): boolean {
+    return this.#entries.has(id);
+  }
+
   /** The target's rect in window coordinates, or null if it is not laid out. */
   measure(id: string): Promise<Rect | null> {
     return measure(this.#entries.get(id)?.ref.current);

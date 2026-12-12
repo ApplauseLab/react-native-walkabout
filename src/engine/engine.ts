@@ -5,6 +5,7 @@ import type {
   Rect,
   Step,
   Tour,
+  ShowOffDiagnostic,
   ShowOffEvent,
   ShowOffNavigation,
   ShowOffStorage,
@@ -26,6 +27,8 @@ export type Platform = {
   visible(rect: Rect): boolean;
   /** Scrolls the target into view. False when it has no scroll container. */
   reveal(target: string): Promise<boolean>;
+  registered(target: string): boolean;
+  diagnostics?(): ((event: ShowOffDiagnostic) => void) | undefined;
   navigation(): ShowOffNavigation | undefined;
   storage(): ShowOffStorage | undefined;
   emit(event: ShowOffEvent): void;
@@ -166,17 +169,25 @@ export class Engine {
     // That wait does not count towards the step's own timeout.
     const ready = navigation?.ready;
     if (step.screen && ready && !ready()) {
+      const started = this.#platform.now();
       const settled = await this.#until(ready, signal, READY_TIMEOUT);
       if (signal.aborted) return;
       if (!settled) {
-        this.#end('stop');
+        this.#diagnose({
+          tour: tour.id,
+          step: step.id,
+          index,
+          reason: 'navigation-not-ready',
+          elapsedMs: this.#platform.now() - started,
+        });
+        if (!signal.aborted) this.#end('stop');
         return;
       }
     }
     if (step.screen && navigation && !navigation.focused(step.screen)) {
       navigation.navigate(step.screen);
     }
-    if (!(await this.#arrive(step, signal))) return;
+    if (!(await this.#arrive(tour, index, signal))) return;
     const failure = await Promise.resolve()
       .then(() => step.before?.(signal))
       .then(
@@ -194,19 +205,34 @@ export class Engine {
   /** Shows the current step again without running `before`. */
   async #show(tour: Tour, index: number, signal: AbortSignal): Promise<void> {
     this.#set({ status: 'moving', tour, index });
-    if (await this.#arrive(stepAt(tour, index), signal)) {
+    if (await this.#arrive(tour, index, signal)) {
       await this.#place(tour, index, signal);
     }
   }
 
   /** Waits for the step's screen. Ends the tour if it never comes. */
-  async #arrive(step: Step, signal: AbortSignal): Promise<boolean> {
+  async #arrive(
+    tour: Tour,
+    index: number,
+    signal: AbortSignal
+  ): Promise<boolean> {
+    const step = stepAt(tour, index);
     const screen = step.screen;
     const navigation = this.#platform.navigation();
     if (!screen || !navigation) return !signal.aborted;
+    const started = this.#platform.now();
     const arrived = await this.#until(() => navigation.focused(screen), signal);
     if (signal.aborted) return false;
-    if (!arrived) this.#end('stop');
+    if (!arrived) {
+      this.#diagnose({
+        tour: tour.id,
+        step: step.id,
+        index,
+        reason: 'screen-not-focused',
+        elapsedMs: this.#platform.now() - started,
+      });
+      if (!signal.aborted) this.#end('stop');
+    }
     return arrived;
   }
 
@@ -218,17 +244,30 @@ export class Engine {
   ): Promise<void> {
     const step = stepAt(tour, index);
     const wait = step.optional ? OPTIONAL_TIMEOUT : TIMEOUT;
-    const rect = step.target
-      ? await this.#locate(
-          step.target,
-          signal,
-          this.#platform.now() + wait,
-          null,
-          false
-        )
+    const started = this.#platform.now();
+    const target = step.target;
+    let registered = false;
+    const probe = target
+      ? () => {
+          registered ||= this.#platform.registered(target);
+          return this.#platform.probe(target);
+        }
       : null;
+    const rect =
+      target && probe
+        ? await this.#locate(target, probe, signal, started + wait, null, false)
+        : null;
     if (signal.aborted) return;
-    if (step.target && !rect) {
+    if (target && !rect) {
+      this.#diagnose({
+        tour: tour.id,
+        step: step.id,
+        index,
+        reason: registered ? 'target-not-measurable' : 'target-not-registered',
+        target,
+        elapsedMs: this.#platform.now() - started,
+      });
+      if (signal.aborted) return;
       this.#platform.emit({
         type: 'missing',
         tour: tour.id,
@@ -299,22 +338,31 @@ export class Engine {
    */
   async #locate(
     target: string,
+    probe: () => Promise<Rect | null>,
     signal: AbortSignal,
     deadline: number,
     previous: Rect | null,
     revealed: boolean
   ): Promise<Rect | null> {
-    const rect = await this.#platform.probe(target);
+    const rect = await probe();
     if (signal.aborted || this.#platform.now() >= deadline) return rect;
     if (rect && previous && same(rect, previous)) {
       if (revealed || this.#platform.visible(rect)) return rect;
       const scrolled = await this.#platform.reveal(target);
       if (!scrolled) return rect;
       await this.#platform.frame();
-      return this.#locate(target, signal, deadline, null, true);
+      return this.#locate(target, probe, signal, deadline, null, true);
     }
     await this.#platform.frame();
-    return this.#locate(target, signal, deadline, rect, revealed);
+    return this.#locate(target, probe, signal, deadline, rect, revealed);
+  }
+
+  #diagnose(event: ShowOffDiagnostic): void {
+    try {
+      Promise.resolve(this.#platform.diagnostics?.()?.(event)).catch(() => {});
+    } catch {
+      // A diagnostic callback must not affect the tour.
+    }
   }
 
   async #until(
