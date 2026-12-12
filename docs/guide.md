@@ -320,6 +320,8 @@ Each tour saves its version, its status and the current step under
 Storage can be remote, for example a user preference on your server, as long
 as reads resolve quickly. Failed reads count as no progress; failed writes are
 reported in development and never block the tour.
+Keep the storage object stable across renders so Show-Off can order writes
+for each tour and read the newest queued progress.
 
 ## Analytics
 
@@ -329,7 +331,7 @@ analytics call can handle them all:
 | Event     | When                                                                                 |
 | --------- | ------------------------------------------------------------------------------------ |
 | `start`   | A tour starts. `resumed` is true when saved progress was used.                       |
-| `step`    | A step is shown.                                                                     |
+| `step`    | A step is shown on a new visit. Remeasuring the current visit does not emit it again. |
 | `missing` | A step's target never appeared; the step is shown centred, or skipped if `optional`. |
 | `action`  | The user pressed a step's `action`. An `end` with `complete` follows.                |
 | `end`     | The tour ended. `reason` is `complete`, `skip`, `stop` or `error`.                   |
