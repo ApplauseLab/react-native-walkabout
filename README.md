@@ -1,6 +1,11 @@
-# Show-Off
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/logo/show-off-logo-dark.png">
+    <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/logo/show-off-logo-light.png" width="360" alt="Show-Off">
+  </picture>
+</h1>
 
-Guided tours for React Native that move between screens, modals and bottom sheets.
+<p align="center">Guided tours for React Native that move between screens, modals and bottom sheets.</p>
 
 <p>
   <img src="https://raw.githubusercontent.com/ApplauseLab/show-off/main/docs/images/home-card.png" width="200" alt="A Home card highlighted, with a tooltip below it" />
