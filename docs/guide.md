@@ -303,6 +303,9 @@ analytics call can handle them all:
 
 `stop` and `error` keep progress, so the next start resumes.
 
+For GA4, PostHog, Sentry, SigNoz, or a custom endpoint, see the
+[analytics integrations](./analytics.md).
+
 ### Diagnose a stalled step
 
 Pass `onDiagnostic={(event) => console.log(event)}` to the provider while

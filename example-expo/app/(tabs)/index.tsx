@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Button, Text, View } from 'react-native';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { useShowOff } from '@applauselab/show-off';
@@ -8,6 +9,7 @@ import { SheetContext } from '../../tour';
 export default function Home() {
   const sheet = useContext(SheetContext);
   const { start } = useShowOff();
+  const router = useRouter();
   const [alreadyFinished, setAlreadyFinished] = useState(false);
 
   return (
@@ -27,6 +29,11 @@ export default function Home() {
         }}
       />
       {alreadyFinished ? <Text>Tour already completed</Text> : null}
+      <Button
+        title="Run diagnostics demo"
+        onPress={() => start('diagnostic-demo')}
+      />
+      <Button title="Tour events" onPress={() => router.push('/events')} />
       <BottomSheetModal ref={sheet} snapPoints={['40%']}>
         <BottomSheetView>
           <Card target="sheet-card">Sheet card</Card>

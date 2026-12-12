@@ -2,6 +2,7 @@ import {
   createContext,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -13,14 +14,32 @@ import {
 import * as Haptics from 'expo-haptics';
 import Storage from 'expo-sqlite/kv-store';
 import {
+  createShowOffReporter,
   defineTour,
   ShowOffProvider,
   type ShowOffStorage,
+  type ShowOffTelemetry,
 } from '@applauselab/show-off';
 import { useExpoRouterNavigation } from '@applauselab/show-off/expo-router';
 
 export const SheetContext =
   createContext<RefObject<BottomSheetModal | null> | null>(null);
+
+type Entry = { id: number; event: ShowOffTelemetry };
+export const TelemetryContext = createContext<readonly Entry[]>([]);
+
+const diagnosticTour = defineTour({
+  id: 'diagnostic-demo',
+  version: 1,
+  steps: [
+    {
+      id: 'missing',
+      target: 'intentionally-missing',
+      title: 'The target is missing',
+      body: 'Tap Done, then open Tour events to see why the highlight was missing.',
+    },
+  ],
+});
 
 const storage: ShowOffStorage = {
   get: (key) => Storage.getItem(key),
@@ -31,6 +50,16 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const navigation = useExpoRouterNavigation();
   const insets = useSafeAreaInsets();
   const sheet = useRef<BottomSheetModal>(null);
+  const [events, setEvents] = useState<Entry[]>([]);
+  const sequence = useRef(0);
+  const report = useMemo(
+    () =>
+      createShowOffReporter((event) => {
+        const id = ++sequence.current;
+        setEvents((previous) => [{ id, event }, ...previous].slice(0, 50));
+      }),
+    []
+  );
   const tours = useMemo(
     () => [
       defineTour({
@@ -71,23 +100,28 @@ export function TourProvider({ children }: { children: ReactNode }) {
           },
         ],
       }),
+      diagnosticTour,
     ],
     []
   );
 
   return (
     <SheetContext.Provider value={sheet}>
-      <ShowOffProvider
-        tours={tours}
-        navigation={navigation}
-        storage={storage}
-        insets={insets}
-        haptics={(kind) => {
-          if (kind === 'step') Haptics.selectionAsync().catch(() => {});
-        }}
-      >
-        <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
-      </ShowOffProvider>
+      <TelemetryContext.Provider value={events}>
+        <ShowOffProvider
+          tours={tours}
+          navigation={navigation}
+          storage={storage}
+          insets={insets}
+          onEvent={report}
+          onDiagnostic={report}
+          haptics={(kind) => {
+            if (kind === 'step') Haptics.selectionAsync().catch(() => {});
+          }}
+        >
+          <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
+        </ShowOffProvider>
+      </TelemetryContext.Provider>
     </SheetContext.Provider>
   );
 }

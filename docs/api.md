@@ -44,6 +44,18 @@ contains the view.
 
 Returns the tour unchanged, typed.
 
+### `formatShowOffEvent(event)`
+
+Converts a `ShowOffEvent` or `ShowOffDiagnostic` into `ShowOffTelemetry`:
+an event `name` and flat JSON `properties`, including `schema_version`.
+The original events and their indices are unchanged.
+
+### `createShowOffReporter(...sinks)`
+
+Returns a callback for both `onEvent` and `onDiagnostic`. Each
+`ShowOffTelemetrySink` receives the formatted event, independently of
+whether any other sink throws or rejects. See [analytics integrations](./analytics.md).
+
 ### Types
 
 ```ts

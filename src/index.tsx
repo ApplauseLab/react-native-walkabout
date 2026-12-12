@@ -10,6 +10,12 @@ export {
   type ShowOffTargetRef,
 } from './hooks';
 export type { Measurable, Scrollable } from './targets/targets';
+export {
+  createShowOffReporter,
+  formatShowOffEvent,
+  type ShowOffTelemetry,
+  type ShowOffTelemetrySink,
+} from './telemetry';
 export type {
   EndReason,
   Rect,
