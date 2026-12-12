@@ -21,6 +21,12 @@ npm start
 Open the app in Expo Go and tap **Start tour once**. Use **Replay tour** to
 start from step one again.
 
+Open **Tour events** from Home to inspect the local analytics payloads. Complete
+a tour to see `show_off_tour_completed`. To try diagnostics, tap **Run
+diagnostics demo**, wait for the missing target, tap **Done**, and return to
+**Tour events**. See the [analytics guide](../docs/analytics.md) to forward the
+same events to an analytics tool.
+
 `npm run doctor`, `npm run typecheck`, and `npm run export` check SDK
 dependencies, types, and production bundles for iOS and Android.
 

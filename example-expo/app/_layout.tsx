@@ -16,6 +16,7 @@ export default function RootLayout() {
               name="modal"
               options={{ presentation: 'modal', title: 'Modal' }}
             />
+            <Stack.Screen name="events" options={{ title: 'Tour events' }} />
           </Stack>
         </TourProvider>
       </SafeAreaProvider>
