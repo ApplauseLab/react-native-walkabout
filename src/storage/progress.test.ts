@@ -43,6 +43,53 @@ describe('progress', () => {
     expect(await load(storage, tour)).toEqual({ status: 'complete', index: 0 });
   });
 
+  it('orders writes for one tour and reads the newest queued progress', async () => {
+    const writes: (() => void)[] = [];
+    const persisted = memory();
+    const storage: ShowOffStorage = {
+      get: persisted.get,
+      set: (key, value) =>
+        new Promise<void>((resolve) => {
+          writes.push(() => {
+            persisted.set(key, value);
+            resolve();
+          });
+        }),
+    };
+    save(storage, tour, { status: 'active', index: 0 });
+    save(storage, tour, { status: 'complete', index: 1 });
+    await flush();
+    expect(await load(storage, tour)).toEqual({ status: 'complete', index: 1 });
+    expect(writes).toHaveLength(1);
+    writes[0]?.();
+    await flush();
+    expect(writes).toHaveLength(2);
+    writes[1]?.();
+    await flush();
+    expect(await load(storage, tour)).toEqual({ status: 'complete', index: 1 });
+    expect(await load(persisted, tour)).toEqual({
+      status: 'complete',
+      index: 1,
+    });
+  });
+
+  it('continues saving after a previous write fails', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const storage = memory();
+      const write = jest.spyOn(storage, 'set').mockImplementationOnce(() => {
+        throw new Error('offline');
+      });
+      save(storage, tour, { status: 'active', index: 0 });
+      save(storage, tour, { status: 'skip', index: 0 });
+      await flush();
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(await load(storage, tour)).toEqual({ status: 'skip', index: 0 });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it.each([
     ['nothing', undefined],
     ['broken JSON', '{'],

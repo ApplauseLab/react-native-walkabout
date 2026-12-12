@@ -410,6 +410,29 @@ describe('Engine', () => {
     expect((await shown(engine)).rect).toEqual(moved);
   });
 
+  it('remeasures a step without reporting a visit, then reports Back and Replay', async () => {
+    const { engine, events, targets } = setup();
+    await engine.start('welcome');
+    await shown(engine);
+    engine.next();
+    await shown(engine);
+    const moved = { ...box, y: 170 };
+    targets.set('fab', moved);
+    engine.refresh();
+    expect((await shown(engine)).rect).toEqual(moved);
+    expect(
+      events.filter(({ type }) => type === 'step').map(({ step }) => step)
+    ).toEqual(['intro', 'fab']);
+
+    engine.back();
+    await shown(engine);
+    await engine.start('welcome', { restart: true });
+    await shown(engine);
+    expect(
+      events.filter(({ type }) => type === 'step').map(({ step }) => step)
+    ).toEqual(['intro', 'fab', 'intro', 'intro']);
+  });
+
   it('measures a still target less and less often, and quickly again after it moves', async () => {
     const { engine, targets, waits } = setup();
     await engine.start('welcome');

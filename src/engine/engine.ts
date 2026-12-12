@@ -292,7 +292,7 @@ export class Engine {
   async #place(
     position: Position,
     signal: AbortSignal,
-    direction: 1 | -1 = 1
+    direction?: 1 | -1
   ): Promise<void> {
     const { tour, index } = position;
     const step = stepAt(tour, index);
@@ -329,13 +329,22 @@ export class Engine {
       });
       if (signal.aborted) return;
       if (step.optional) {
-        this.#move(direction, 'forward');
+        this.#move(direction ?? 1, 'forward');
         return;
       }
     }
     this.#set({ ...position, status: 'shown', rect });
-    save(this.#platform.storage(), tour, { status: 'active', index });
-    this.#platform.emit({ type: 'step', tour: tour.id, step: step.id, index });
+    // A remeasurement keeps the current visit. Only entering a step saves
+    // active progress and emits the event that also drives haptics.
+    if (direction !== undefined) {
+      save(this.#platform.storage(), tour, { status: 'active', index });
+      this.#platform.emit({
+        type: 'step',
+        tour: tour.id,
+        step: step.id,
+        index,
+      });
+    }
     const advance = step.advance;
     if (typeof advance === 'function') this.#watch(advance, index, signal);
     if (step.target) this.#follow(step.target, index, signal);
