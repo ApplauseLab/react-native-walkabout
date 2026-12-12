@@ -25,6 +25,9 @@ import { useExpoRouterNavigation } from '@applauselab/show-off/expo-router';
 export const SheetContext =
   createContext<RefObject<BottomSheetModal | null> | null>(null);
 
+export type DemoRole = 'admin' | 'member';
+export const RoleContext = createContext<RefObject<DemoRole> | null>(null);
+
 type Entry = { id: number; event: ShowOffTelemetry };
 export const TelemetryContext = createContext<readonly Entry[]>([]);
 
@@ -50,6 +53,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const navigation = useExpoRouterNavigation();
   const insets = useSafeAreaInsets();
   const sheet = useRef<BottomSheetModal>(null);
+  const role = useRef<DemoRole>('member');
   const [events, setEvents] = useState<Entry[]>([]);
   const sequence = useRef(0);
   const report = useMemo(
@@ -101,6 +105,25 @@ export function TourProvider({ children }: { children: ReactNode }) {
         ],
       }),
       diagnosticTour,
+      defineTour({
+        id: 'roles',
+        version: 1,
+        steps: [
+          {
+            id: 'intro',
+            screen: '/(tabs)',
+            title: 'Welcome to your workspace',
+            body: 'This tour adapts to your workspace role.',
+          },
+          {
+            id: 'invite',
+            screen: '/invite',
+            title: 'Invite a teammate',
+            target: 'invite-card',
+            when: () => role.current === 'admin',
+          },
+        ],
+      }),
     ],
     []
   );
@@ -119,7 +142,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
             if (kind === 'step') Haptics.selectionAsync().catch(() => {});
           }}
         >
-          <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
+          <RoleContext.Provider value={role}>
+            <BottomSheetModalProvider>{children}</BottomSheetModalProvider>
+          </RoleContext.Provider>
         </ShowOffProvider>
       </TelemetryContext.Provider>
     </SheetContext.Provider>

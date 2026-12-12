@@ -99,6 +99,36 @@ function setup(
 }
 
 describe('ShowOffProvider', () => {
+  it('shows Done and publishes one completion when the trailing step is excluded', async () => {
+    const { events } = setup({
+      tours: [
+        {
+          ...tour,
+          steps: [
+            { id: 'excluded-first', title: 'Hidden first', when: () => false },
+            { id: 'eligible', title: 'You are all set' },
+            { id: 'excluded-last', title: 'Hidden last', when: () => false },
+          ],
+        },
+      ],
+    });
+    fireEvent.press(screen.getByTestId('start'));
+    expect(await screen.findByText('Done')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('show-off-back')).toBeNull();
+    expect(screen.queryByTestId('show-off-skip')).toBeNull();
+    fireEvent.press(screen.getByText('Done'));
+    expect(events.filter(({ type }) => type === 'end')).toEqual([
+      {
+        type: 'end',
+        reason: 'complete',
+        tour: 'welcome',
+        step: 'eligible',
+        index: 1,
+      },
+    ]);
+  });
+
   it('walks through a tour with the built-in tooltip', async () => {
     const { events } = setup();
     fireEvent.press(screen.getByTestId('start'));

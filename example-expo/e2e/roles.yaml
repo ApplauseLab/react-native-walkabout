@@ -1,0 +1,30 @@
+appId: ai.applauselab.showoff.example
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Tour as a member
+    timeout: 60000
+- tapOn: Tour as a member
+- assertVisible: Welcome to your workspace
+- assertVisible: 1 of 1
+- assertVisible: Done
+- tapOn:
+    id: show-off-next
+- assertVisible: Tour as an admin
+- tapOn: Tour as an admin
+- assertVisible: Welcome to your workspace
+- assertVisible: 1 of 2
+- tapOn:
+    id: show-off-next
+- assertVisible: Invite a teammate
+- assertVisible: Done
+- tapOn:
+    id: show-off-back
+- assertVisible: Welcome to your workspace
+- tapOn:
+    id: show-off-next
+- assertVisible: Invite a teammate
+- tapOn:
+    id: show-off-next
+- assertVisible: Manage invitations

@@ -11,11 +11,13 @@ import type {
   ShowOffStorage,
 } from '../types';
 
+type Position = { tour: Tour; index: number; eligible: readonly number[] };
+
 /** What the overlay draws. `moving` covers navigation, `before` and measuring. */
 export type Phase =
   | { status: 'idle' }
-  | { status: 'moving'; tour: Tour; index: number }
-  | { status: 'shown'; tour: Tour; index: number; rect: Rect | null };
+  | ({ status: 'moving' } & Position)
+  | ({ status: 'shown'; rect: Rect | null } & Position);
 
 /** Everything the engine needs from the outside world, so it runs without React. */
 export type Platform = {
@@ -50,6 +52,7 @@ export class Engine {
   #phase: Phase = IDLE;
   #listeners = new Set<() => void>();
   #controller: AbortController | null = null;
+  #startRequest = 0;
   #unsubscribe: (() => void) | null = null;
   readonly #tours: () => readonly Tour[];
   readonly #platform: Platform;
@@ -80,11 +83,18 @@ export class Engine {
       if (__DEV__) console.warn(`[show-off] No tour with steps named "${id}"`);
       return false;
     }
+    const request = ++this.#startRequest;
     const progress = await load(this.#platform.storage(), tour);
+    if (request !== this.#startRequest) return false;
     if (options?.once && progress && progress.status !== 'active') return false;
-    this.#end('stop');
     const resumed = progress?.status === 'active' && !options?.restart;
-    const index = resumed && progress ? progress.index : 0;
+    const eligible = eligibleIndices(tour);
+    const from = resumed && progress ? progress.index : 0;
+    const index =
+      eligible.find((candidate) => candidate >= from) ??
+      eligible[eligible.length - 1];
+    if (index === undefined) return false;
+    this.#end('stop');
     this.#platform.emit({
       type: 'start',
       tour: tour.id,
@@ -94,27 +104,20 @@ export class Engine {
     });
     this.#unsubscribe =
       this.#platform.navigation()?.subscribe(this.#navigated) ?? null;
-    this.#go(tour, index, 1);
+    this.#go({ tour, index, eligible }, 1);
     return true;
   };
 
-  next = (): void => {
-    const phase = this.#phase;
-    if (phase.status === 'idle') return;
-    if (phase.index === phase.tour.steps.length - 1) {
-      this.#end('complete');
-      return;
-    }
-    this.#go(phase.tour, phase.index + 1, 1);
-  };
+  next = (): void => this.#move(1);
 
-  back = (): void => {
-    const phase = this.#phase;
-    if (phase.status === 'idle' || phase.index === 0) return;
-    this.#go(phase.tour, phase.index - 1, -1);
-  };
+  back = (): void => this.#move(-1);
 
-  skip = (): void => this.#end('skip');
+  backOrSkip = (): void => this.#move(-1, 'skip');
+
+  skip = (): void => {
+    this.#startRequest++;
+    this.#end('skip');
+  };
 
   /**
    * Runs the shown step's `action`: ends the tour as completed first, so the
@@ -135,7 +138,10 @@ export class Engine {
     step.action.onPress();
   };
 
-  stop = (): void => this.#end('stop');
+  stop = (): void => {
+    this.#startRequest++;
+    this.#end('stop');
+  };
 
   /** Moves on from a step the user acted on, once, even if several signals report it. */
   advanceFrom = (index: number): void => {
@@ -146,12 +152,12 @@ export class Engine {
   /** Measures the current step again, e.g. after a rotation. */
   refresh = (): void => {
     const phase = this.#phase;
-    if (phase.status === 'shown')
-      this.#show(phase.tour, phase.index, this.#begin());
+    if (phase.status === 'shown') this.#show(phase, this.#begin());
   };
 
   /** Ends silently, for unmount. Saved progress stays, so the tour can resume. */
   dispose(): void {
+    this.#startRequest++;
     this.#controller?.abort();
     this.#controller = null;
     this.#unsubscribe?.();
@@ -159,11 +165,39 @@ export class Engine {
     this.#set(IDLE);
   }
 
+  /** Finds the next eligible authored index without visiting excluded screens. */
+  #move(direction: 1 | -1, fallback?: 'skip' | 'forward'): void {
+    const phase = this.#phase;
+    if (phase.status === 'idle') return;
+    const { tour, index } = phase;
+    let eligible: number[];
+    try {
+      eligible = eligibleIndices(tour);
+    } catch (error) {
+      this.#end('error', error);
+      return;
+    }
+
+    const boundary = eligible.findIndex((candidate) => candidate >= index);
+    const previous =
+      eligible[(boundary === -1 ? eligible.length : boundary) - 1];
+    if (direction === -1 && previous !== undefined) {
+      this.#go({ tour, index: previous, eligible }, -1);
+    } else if (direction === 1 || fallback === 'forward') {
+      const forward = eligible.find((candidate) => candidate > index);
+      if (forward === undefined) this.#end('complete');
+      else this.#go({ tour, index: forward, eligible }, 1);
+    } else if (fallback === 'skip') {
+      this.skip();
+    }
+  }
+
   /** Shows a step. `direction` is where to look when an optional step is missing. */
-  async #go(tour: Tour, index: number, direction: 1 | -1): Promise<void> {
+  async #go(position: Position, direction: 1 | -1): Promise<void> {
+    const { tour, index } = position;
     const signal = this.#begin();
     const step = stepAt(tour, index);
-    this.#set({ status: 'moving', tour, index });
+    this.#set({ ...position, status: 'moving' });
     const navigation = this.#platform.navigation();
     // A tour started at launch can run before the first navigator renders.
     // That wait does not count towards the step's own timeout.
@@ -183,6 +217,21 @@ export class Engine {
         if (!signal.aborted) this.#end('stop');
         return;
       }
+      if (step.when) {
+        let eligible: number[];
+        try {
+          eligible = eligibleIndices(tour);
+        } catch (error) {
+          this.#end('error', error);
+          return;
+        }
+        if (!eligible.includes(index)) {
+          if (eligible.length === 0) this.#end('stop');
+          else this.#move(direction, 'forward');
+          return;
+        }
+        position = { tour, index, eligible };
+      }
     }
     if (step.screen && navigation && !navigation.focused(step.screen)) {
       navigation.navigate(step.screen);
@@ -199,14 +248,18 @@ export class Engine {
       this.#end('error', failure.error);
       return;
     }
-    await this.#place(tour, index, signal, direction);
+    await this.#place(position, signal, direction);
   }
 
   /** Shows the current step again without running `before`. */
-  async #show(tour: Tour, index: number, signal: AbortSignal): Promise<void> {
-    this.#set({ status: 'moving', tour, index });
+  async #show(
+    { tour, index, eligible }: Position,
+    signal: AbortSignal
+  ): Promise<void> {
+    const position = { tour, index, eligible };
+    this.#set({ ...position, status: 'moving' });
     if (await this.#arrive(tour, index, signal)) {
-      await this.#place(tour, index, signal);
+      await this.#place(position, signal);
     }
   }
 
@@ -237,11 +290,11 @@ export class Engine {
   }
 
   async #place(
-    tour: Tour,
-    index: number,
+    position: Position,
     signal: AbortSignal,
     direction: 1 | -1 = 1
   ): Promise<void> {
+    const { tour, index } = position;
     const step = stepAt(tour, index);
     const wait = step.optional ? OPTIONAL_TIMEOUT : TIMEOUT;
     const started = this.#platform.now();
@@ -274,34 +327,18 @@ export class Engine {
         step: step.id,
         index,
       });
+      if (signal.aborted) return;
       if (step.optional) {
-        this.#pass(tour, index, direction);
+        this.#move(direction, 'forward');
         return;
       }
     }
-    this.#set({ status: 'shown', tour, index, rect });
+    this.#set({ ...position, status: 'shown', rect });
     save(this.#platform.storage(), tour, { status: 'active', index });
     this.#platform.emit({ type: 'step', tour: tour.id, step: step.id, index });
     const advance = step.advance;
     if (typeof advance === 'function') this.#watch(advance, index, signal);
     if (step.target) this.#follow(step.target, index, signal);
-  }
-
-  /**
-   * Moves past a missing optional step. Past the last step the tour completes;
-   * before the first, it turns forward instead.
-   */
-  #pass(tour: Tour, index: number, direction: 1 | -1): void {
-    const target = index + direction;
-    if (target >= tour.steps.length) {
-      this.#end('complete');
-      return;
-    }
-    if (target < 0) {
-      this.#go(tour, index + 1, 1);
-      return;
-    }
-    this.#go(tour, target, direction);
   }
 
   /**
@@ -407,7 +444,7 @@ export class Engine {
       this.advanceFrom(phase.index);
       return;
     }
-    this.#show(phase.tour, phase.index, this.#begin());
+    this.#show(phase, this.#begin());
   };
 
   #begin(): AbortSignal {
@@ -447,6 +484,14 @@ export class Engine {
     this.#phase = phase;
     this.#listeners.forEach((listener) => listener());
   }
+}
+
+function eligibleIndices(tour: Tour): number[] {
+  const indices: number[] = [];
+  tour.steps.forEach((step, index) => {
+    if (!step.when || step.when()) indices.push(index);
+  });
+  return indices;
 }
 
 function stepAt(tour: Tour, index: number): Step {

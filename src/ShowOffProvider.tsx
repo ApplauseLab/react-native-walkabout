@@ -148,8 +148,7 @@ export function ShowOffProvider(props: ShowOffProviderProps) {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       const phase = engine.getSnapshot();
       if (phase.status === 'idle') return false;
-      if (phase.index === 0) engine.skip();
-      if (phase.index > 0) engine.back();
+      engine.backOrSkip();
       return true;
     });
     const resize = Dimensions.addEventListener('change', engine.refresh);

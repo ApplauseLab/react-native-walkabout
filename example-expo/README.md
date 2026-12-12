@@ -27,6 +27,10 @@ diagnostics demo**, wait for the missing target, tap **Done**, and return to
 **Tour events**. See the [analytics guide](../docs/analytics.md) to forward the
 same events to an analytics tool.
 
+Try **Tour as a member** and **Tour as an admin** to see how `when` changes
+the route and progress. The member sees Done on the first step; the admin
+gets a second step on the invitations route.
+
 `npm run doctor`, `npm run typecheck`, and `npm run export` check SDK
 dependencies, types, and production bundles for iOS and Android.
 

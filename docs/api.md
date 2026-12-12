@@ -63,6 +63,7 @@ type Tour = { id: string; version: number; steps: readonly Step[] };
 
 type Step = {
   id: string;
+  when?: () => boolean;
   target?: string;
   optional?: boolean;
   screen?: string | { name: string; params?: object };
@@ -114,8 +115,8 @@ type ShowOffNavigation = {
 
 type TooltipProps = {
   step: Step;
-  index: number;
-  count: number;
+  index: number; // Position among eligible steps, starting at zero.
+  count: number; // Number of eligible steps, including optional targets.
   next(): void;
   back(): void;
   skip(): void;
