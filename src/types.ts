@@ -13,6 +13,8 @@ export type Screen = string | { name: string; params?: object };
 export type Step = {
   /** Unique within the tour. Used in events and saved progress. */
   id: string;
+  /** Whether this step applies. Checked before navigation, including on resume. */
+  when?: () => boolean;
   /** Id passed to `useShowOffTarget`. Leave it out for a centred step. */
   target?: string;
   /**
@@ -105,7 +107,9 @@ export type ShowOffNavigation = {
 /** Props of a tooltip component, built-in or custom. */
 export type TooltipProps = {
   step: Step;
+  /** Zero-based position among eligible steps. */
   index: number;
+  /** Number of eligible steps. Optional targets still count until measured. */
   count: number;
   next(): void;
   back(): void;

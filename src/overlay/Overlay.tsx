@@ -117,8 +117,8 @@ export function Overlay({ phase, size, core, look }: Props) {
         <Placed
           key={`${phase.tour.id}:${phase.index}`}
           step={step}
-          index={phase.index}
-          count={phase.tour.steps.length}
+          index={phase.eligible.indexOf(phase.index)}
+          count={phase.eligible.length}
           cut={cut}
           area={bounds(size, look.insets)}
           core={core}

@@ -128,6 +128,7 @@ function HomeScreen() {
 ## Features
 
 - Steps on any screen: the tour navigates there and waits for the control.
+- Conditional steps: use `when` to skip screens that don't apply to the user.
 - Highlights inside bottom sheets and native modals.
 - Steps that wait for the user to press the real control, or for any condition.
 - Saved progress: resume after the app closes, show a tour once per version.
@@ -135,6 +136,19 @@ function HomeScreen() {
 - Springy tooltips and a gliding highlight, haptics through your own library;
   both configurable or off.
 - Typed events for analytics, a theme, your own buttons, or your own tooltip.
+
+## Analytics and diagnostics
+
+Send tour starts, step views, skips, and completions to your own analytics
+tools. Enable diagnostics to see whether a route failed to focus or a target
+could not be found or measured. Show-Off doesn't send data unless you connect
+it to a destination.
+
+The [analytics guide](https://github.com/ApplauseLab/show-off/blob/main/docs/analytics.md)
+has recipes for **Google Analytics 4 (Firebase Analytics), PostHog, Sentry,
+SigNoz (OpenTelemetry), and custom endpoints**. You can forward to more than
+one destination with `createShowOffReporter`, or inspect payloads locally in
+the Expo example's **Tour events** viewer.
 
 ## Documentation
 

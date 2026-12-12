@@ -174,6 +174,34 @@ Other navigation libraries need an object with `navigate`, `focused` and
 
 ## Steps only some users have
 
+Use `when` when you can decide whether a step applies **before** navigation:
+
+```ts
+{
+  id: 'invite',
+  title: 'Invite a teammate',
+  screen: '/invite',
+  target: 'invite-button',
+  when: () => permissions.current.canInvite,
+}
+```
+
+Return a boolean synchronously and keep the predicate free of side effects.
+Use current app state, such as a ref or store getter, so the callback can
+read the latest permissions. An excluded step never opens its route or runs
+`before`. Use `when` for tour eligibility; protect the underlying screen with
+your app's usual permission checks.
+
+Show-Off checks eligibility on start, Next, Back, and resume. If a saved step
+no longer applies, it resumes at the next eligible step or, if there is none
+ahead, the last eligible step. If none apply, `start()` returns `false` and
+leaves saved progress alone. Tooltip progress counts eligible steps; saved
+progress, analytics, and `useShowOff().index` keep the authored index.
+
+Use `optional` when a step applies but its target may be absent *after*
+navigation. Optional steps count in the tooltip until their targets are
+checked.
+
 A target smaller than 8 points in either direction counts as missing: a card
 with no data that collapses to a sliver is not worth pointing at.
 
@@ -249,6 +277,11 @@ step's control is not on screen (it never appeared, or could not be scrolled
 to), the step shows Next instead, so the user is never stuck.
 
 ## Ending with a next step
+
+The last eligible manual step shows **Done**. If the tour ends with a press or
+condition, that action completes it automatically. To require a separate
+confirmation after an action, append a manual step such as
+`{ id: 'finished', title: 'You’re all set' }`.
 
 Give a step an `action` to offer the obvious next move. The built-in tooltip
 shows it as a full-width main button; Next or Done stays as a plain button.

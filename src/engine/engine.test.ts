@@ -124,6 +124,142 @@ async function eventually(check: () => boolean) {
 }
 
 describe('Engine', () => {
+  describe('conditional steps', () => {
+    const gated: Tour = {
+      id: 'welcome',
+      version: 1,
+      steps: [
+        { id: 'first', title: 'First' },
+        { id: 'admin', title: 'Admin', screen: 'Admin', when: () => false },
+        { id: 'last', title: 'Last' },
+      ],
+    };
+
+    it('passes excluded steps in both directions without navigating or preparing them', async () => {
+      const before = jest.fn();
+      const tours = [
+        {
+          ...gated,
+          steps: gated.steps.map((step) =>
+            step.id === 'admin' ? { ...step, before } : step
+          ),
+        },
+      ];
+      const { engine, events, navigation } = setup({ tours });
+      const navigate = jest.spyOn(navigation, 'navigate');
+      await engine.start('welcome');
+      expect((await shown(engine)).index).toBe(0);
+      engine.next();
+      expect(await shown(engine)).toMatchObject({ index: 2, eligible: [0, 2] });
+      engine.back();
+      expect((await shown(engine)).index).toBe(0);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(before).not.toHaveBeenCalled();
+      expect(
+        events.filter(({ type }) => type === 'step').map(({ index }) => index)
+      ).toEqual([0, 2, 0]);
+    });
+
+    it.each([
+      [1, 2],
+      [3, 2],
+    ])(
+      'resumes saved index %s at eligible index %s',
+      async (savedIndex, expected) => {
+        const { engine, events, storage } = setup({
+          tours: [
+            {
+              ...gated,
+              steps: [
+                ...gated.steps,
+                { id: 'tail', title: 'Tail', when: () => false },
+              ],
+            },
+          ],
+          saved: {
+            'show-off:welcome': JSON.stringify({
+              status: 'active',
+              index: savedIndex,
+              version: 1,
+            }),
+          },
+        });
+        expect(await engine.start('welcome')).toBe(true);
+        expect((await shown(engine)).index).toBe(expected);
+        expect(events[0]).toMatchObject({
+          type: 'start',
+          index: expected,
+          resumed: true,
+        });
+        expect(JSON.parse(storage.get('show-off:welcome') ?? '{}').index).toBe(
+          expected
+        );
+      }
+    );
+
+    it('leaves saved progress untouched when no steps qualify', async () => {
+      const record = JSON.stringify({ status: 'active', index: 1, version: 1 });
+      const { engine, events, storage } = setup({
+        tours: [
+          {
+            ...gated,
+            steps: gated.steps.map((step) => ({ ...step, when: () => false })),
+          },
+        ],
+        saved: { 'show-off:welcome': record },
+      });
+      expect(await engine.start('welcome')).toBe(false);
+      expect(engine.getSnapshot()).toEqual({ status: 'idle' });
+      expect(storage.get('show-off:welcome')).toBe(record);
+      expect(events).toEqual([]);
+    });
+
+    it('rechecks eligibility before moving and retains optional target behavior', async () => {
+      let isAdmin = true;
+      const tourWithOptional: Tour = {
+        ...gated,
+        steps: [
+          { ...gated.steps[0]! },
+          { ...gated.steps[1]!, when: () => isAdmin },
+          {
+            id: 'optional',
+            title: 'Optional',
+            optional: true,
+            target: 'missing',
+          },
+          { ...gated.steps[2]! },
+        ],
+      };
+      const { engine, events, navigation } = setup({
+        tours: [tourWithOptional],
+      });
+      const navigate = jest.spyOn(navigation, 'navigate');
+      await engine.start('welcome');
+      await shown(engine);
+      isAdmin = false;
+      engine.next();
+      expect((await shown(engine)).index).toBe(3);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(events).toContainEqual({
+        type: 'missing',
+        tour: 'welcome',
+        step: 'optional',
+        index: 2,
+      });
+      engine.next();
+      engine.next();
+      expect(events.filter(({ type }) => type === 'end')).toEqual([
+        {
+          type: 'end',
+          reason: 'complete',
+          tour: 'welcome',
+          step: 'last',
+          index: 3,
+        },
+      ]);
+    });
+  });
+
   it.each([
     ['never becomes ready', 'navigation-not-ready'],
     ['never arrives', 'screen-not-focused'],
